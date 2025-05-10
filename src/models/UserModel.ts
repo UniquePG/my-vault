@@ -7,7 +7,10 @@ export interface IUser extends Document {
   password: string;
   twoFactorEnabled: boolean;
   twoFactorSecret?: string;
+  otpVerified?: boolean;
+  otp?: string;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const UserSchema = new Schema<IUser>({
@@ -17,7 +20,10 @@ const UserSchema = new Schema<IUser>({
   password: { type: String, required: true },
   twoFactorEnabled: { type: Boolean, default: false },
   twoFactorSecret: { type: String },
-  createdAt: { type: Date, default: Date.now }
+  otp: { type: String, required: true },
+  otpVerified: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
 });
 
 const User = models.User || model<IUser>('User', UserSchema);

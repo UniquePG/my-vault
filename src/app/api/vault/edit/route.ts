@@ -1,9 +1,9 @@
 import { connectDB } from '@/lib/mongoDb';
-import VaultItem from '@/models/VaultItemModel';
 import { getUserFromToken } from '@/lib/auth';
 import { sendResponse } from '@/lib/response';
 import { NextRequest } from 'next/server';
-import { encrypt } from '@/lib/encryption';  // Assuming encryption function is here
+import {  encryptPassword } from '@/lib/encryption';  // Assuming encryption function is here
+import {  getUserByIdWithPass, getUserVaultItemById } from '@/lib/helper';
 
 export async function PUT(req: NextRequest) {
   try {
@@ -20,27 +20,31 @@ export async function PUT(req: NextRequest) {
     }
 
     // Extracting the body for editing
-    const { id, name, emailOrUsername, password, description } = await req.json();
+    const { id, title, emailOrUsername, password, description } = await req.json();
 
-    if (!id || !name || !emailOrUsername) {
+    if (!id || !title || !emailOrUsername) {
       return sendResponse(400, 'ID, Name, and Email/Username are required');
     }
 
-    const vaultItem = await VaultItem.findOne({ _id: id, userId: user._id });
+    // Check if the vault item exists and belongs to the user
+    const vaultItem = await getUserVaultItemById(id, user._id);
 
     if (!vaultItem) {
       return sendResponse(404, 'Vault Item Not Found');
     }
 
-    // Encrypt password if provided
+    // Get the user details by id
+    const userDetails = await getUserByIdWithPass(user._id);
+
     let encryptedPassword = vaultItem.password;
+    // Encrypt password if provided
     if (password) {
-      encryptedPassword = await encrypt(password);
+      encryptedPassword = await encryptPassword(password, userDetails?.password || '');
     }
 
     // Update vault item
-    vaultItem.name = name;
-    vaultItem.emailOrUsername = emailOrUsername;
+    vaultItem.title = title;
+    vaultItem.username = emailOrUsername;
     vaultItem.password = encryptedPassword;
     vaultItem.description = description || vaultItem.description;
 

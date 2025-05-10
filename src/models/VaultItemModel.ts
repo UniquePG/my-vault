@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, models, model } from 'mongoose';
+import mongoose, { Document, model, models, Schema } from 'mongoose';
 
 export interface IVaultItem extends Document {
   userId: mongoose.Types.ObjectId;
@@ -8,7 +8,10 @@ export interface IVaultItem extends Document {
   url?: string;
   notes?: string;
   description?: string;
+  category: string;
+  isFavourite?: boolean;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const VaultItemSchema = new Schema<IVaultItem>({
@@ -18,8 +21,11 @@ const VaultItemSchema = new Schema<IVaultItem>({
   password: { type: String, required: true },
   url: { type: String },
   notes: { type: String },
+  category: { type: String, required: true, enum: ['email', 'financial', 'social', 'developer', 'entertainment'] },
+  isFavourite: { type: Boolean, default: false },
   description: { type: String },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
 });
 
 const VaultItem = models.VaultItem || model<IVaultItem>('VaultItem', VaultItemSchema);

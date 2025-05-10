@@ -1,9 +1,9 @@
 import { connectDB } from '@/lib/mongoDb';
 import User from '@/models/UserModel';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { NextRequest } from 'next/server';
 import { sendResponse } from '@/lib/response'; // <-- added this import
+import { verifyMasterPassword } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       return sendResponse(401, 'Invalid email or password.', { success: false });
     }
 
-    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+    const isPasswordCorrect = await verifyMasterPassword( user.password, password);
 
     if (!isPasswordCorrect) {
       return sendResponse(401, 'Invalid email or password.', { success: false });

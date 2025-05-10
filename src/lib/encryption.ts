@@ -1,48 +1,60 @@
 import sodium from 'libsodium-wrappers';
 
-const secretKey = process.env.ENCRYPTION_SECRET_KEY || 'default_secret_key_32_chars'; // Must be 32 bytes
-const ivLength = 16; // AES block size, usually 16 bytes
+await sodium.ready;
 
-export async function encrypt(text: string): Promise<string> {
-  // Initialize libsodium
-  await sodium.ready;
+/**
+ * Derive a strong symmetric encryption key from the master secret
+ */
+const getSymmetricKey = (masterPasswordHash: string) => {
+  // derive a 32-byte key from the master key
+  return sodium.crypto_generichash(32, sodium.from_string(masterPasswordHash));
+};
 
-  // Convert the secret key and text to Buffers
-  const key = Buffer.from(secretKey, 'utf-8');
-  const message = Buffer.from(text, 'utf-8');
+/**
+ * Encrypt plain text password
+ * @param {string} plainText
+ * @param {string} masterPasswordHash
+ * @returns {string} Encrypted base64 string
+ */
+export const encryptPassword =  (plainText: string, masterPasswordHash: string) => {
+  const key = getSymmetricKey(masterPasswordHash);
 
-  // Generate a random nonce (similar to IV)
-  const nonce = sodium.randombytes_buf(ivLength);
+  const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
+  const cipher = sodium.crypto_secretbox_easy(
+    sodium.from_string(plainText),
+    nonce,
+    key
+  );
 
-  // Encrypt the message using secret key and nonce
-  const encrypted = sodium.crypto_secretbox_easy(message, nonce, key);
+  // Combine nonce + cipher into one Uint8Array
+  const combined = new Uint8Array(nonce.length + cipher.length);
+  combined.set(nonce);
+  combined.set(cipher, nonce.length);
 
-  // Return the nonce + encrypted message as a string (base64 encoded)
-  return nonce.toString() + ':' + encrypted.toString();
-}
+  // Encode to base64 for easy storage
+  return sodium.to_base64(combined, sodium.base64_variants.ORIGINAL);
+};
 
-export async function decrypt(encryptedText: string): Promise<string> {
-  // Initialize libsodium
-  await sodium.ready;
+/**
+ * Decrypt encrypted password
+ * @param {string} encrypted
+ * @param {string} masterPasswordHash
+ * @returns {string} Decrypted plain text
+ */
+export const decryptPassword = (encrypted: string, masterPasswordHash: string) => {
+  const key = getSymmetricKey(masterPasswordHash);
 
-  // Split the input into nonce and encrypted message
-  const [nonceHex, encryptedHex] = encryptedText.split(':');
-  const nonce = Buffer.from(nonceHex, 'hex');
-  const encrypted = Buffer.from(encryptedHex, 'hex');
+  const combined = sodium.from_base64(encrypted, sodium.base64_variants.ORIGINAL);
 
-  // Convert the secret key to a Buffer
-  const key = Buffer.from(secretKey, 'utf-8');
+  const nonce = combined.slice(0, sodium.crypto_secretbox_NONCEBYTES);
+  const cipher = combined.slice(sodium.crypto_secretbox_NONCEBYTES);
 
-  // Decrypt the message using secret key and nonce
-  const decrypted = sodium.crypto_secretbox_open_easy(encrypted, nonce, key);
+  const decrypted = sodium.crypto_secretbox_open_easy(cipher, nonce, key);
 
-  // Check if decryption was successful
   if (!decrypted) {
-    throw new Error('Failed to decrypt the message');
+    throw new Error('Failed to decrypt password: Invalid key or data');
   }
 
-  // Use TextDecoder to decode the decrypted message (Uint8Array) into a string
-  const text = new TextDecoder('utf-8').decode(decrypted);
-
-  return text;
-}
+  return sodium.to_string(decrypted);
+};
+  

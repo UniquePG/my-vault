@@ -1,9 +1,12 @@
 import { connectDB } from "@/lib/mongoDb"; // We'll create this in next step
 import User from "@/models/UserModel";
 import { NextRequest } from "next/server";
-import { hashPassword } from "@/lib/auth";
+import { hashMasterPassword } from "@/lib/auth";
 import { log } from "console";
 import { sendResponse } from "@/lib/response";
+import { generateOtpTemplate } from "@/lib/mailer/templates/otpEmail";
+import { generateOtp } from "@/lib/helper";
+import { sendEmail } from "@/lib/mailer/mailService";
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,19 +31,31 @@ export async function POST(req: NextRequest) {
     }
 
     // Hash password
-    const hashedPassword = await hashPassword(password);
-
+    const hashedPassword = await hashMasterPassword(password);
+    
+    const otp = generateOtp()
     // Create new user
     const newUser = new User({
       email,
       password: hashedPassword,
       firstName,
       lastName,
+      otp: otp,
     });
 
-    await newUser.save();
-
-    return sendResponse(201, 'User registered successfully.', { success: true });
+    log("New user created:", newUser);
+    
+    // Send Otp email
+    const { subject, html } = generateOtpTemplate({ name: firstName, otp });
+    
+    const success = await sendEmail({ to: email, subject, html });
+    
+    if (success) {
+      await newUser.save();
+      return sendResponse(200, 'OTP sent successfully', { success: true }); 
+    }
+    
+    return sendResponse(200, 'Failed to send OTP', { success: false }); 
   } catch (error) {
     console.error("Error in register API:", error);
     return sendResponse(500, 'Something went wrong.', { success: false });
