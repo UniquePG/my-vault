@@ -26,7 +26,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({
     return items.filter(item => {
       // Filter by category/view
       if (currentView !== 'all') {
-        if (currentView === 'favorites' && !item.favorite) {
+        if (currentView === 'favorites' && !item.isFavourite) {
           return false;
         } else if (currentView !== 'favorites' && item.category !== currentView) {
           return false;
@@ -68,7 +68,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({
                 <h3 className="text-lg font-semibold text-white truncate">
                   {item.title}
                 </h3>
-                {item.favorite && (
+                {item.isFavourite && (
                   <Star className="w-4 h-4 text-yellow-400 flex-shrink-0" />
                 )}
               </div>

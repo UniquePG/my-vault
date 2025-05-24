@@ -7,7 +7,7 @@ export interface VaultItemType {
   url?: string;
   notes?: string;
   category?: 'email' | 'financial' | 'social' | 'developer' | 'entertainment';
-  // favorite: boolean;
+  isFavourite: boolean;
   createdAt: string;
   updatedAt: string;
 }
