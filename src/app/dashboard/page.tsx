@@ -6,6 +6,7 @@ import Header from '@/components/dashboard/Header';
 import MobileNav from '@/components/dashboard/MobileNav';
 import SearchBar from '@/components/dashboard/SearchBar';
 import Sidebar from '@/components/dashboard/Sidebar';
+import UpdatePasswordDialog from '@/components/dashboard/UpdatePasswordDialog';
 import VaultItems from '@/components/dashboard/VaultItems';
 import { useVaultItems } from '@/hooks/useVaultItems';
 import { useApp } from '@/store/AppContext';
@@ -27,9 +28,10 @@ export default function DashboardPage() {
     router.push('/login');
   };
 
+  const [showSettings, setShowSettings] = useState(false);
+
   const handleSettings = () => {
-    // Implement settings logic
-    console.log('Settings clicked');
+    setShowSettings(true);
   };
 
   const handleCopyText = async (text: string) => {
@@ -45,9 +47,9 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800">
       <Toaster 
-        position="top-right"
+        position="top-center"
         toastOptions={{
-          duration: 2000,
+          duration: 5000,
           style: {
             background: '#1F2937',
             color: '#fff',
@@ -102,11 +104,14 @@ export default function DashboardPage() {
             </div>
           </div>
         </main>
-      </div>
-
-      {showAddPassword && (
+      </div>      {showAddPassword && (
         <AddPasswordForm onClose={() => setShowAddPassword(false)} />
       )}
+
+      <UpdatePasswordDialog 
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+      />
     </div>
   );
 }

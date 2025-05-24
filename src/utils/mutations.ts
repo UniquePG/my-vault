@@ -118,4 +118,18 @@ export const useVerifyPasswordMutation = () => {
   });
 };
 
+interface UpdatePasswordInput {
+  oldPassword: string;
+  newPassword: string;
+}
+
+export const useUpdatePasswordMutation = () => {
+  return useMutation({
+    mutationFn: async (data: UpdatePasswordInput) => {
+      const response = await axiosClient.post('/auth/update-password', data);
+      return response.data;
+    }
+  });
+};
+
 
