@@ -1,9 +1,9 @@
 import axiosClient from "@/lib/axios";
+import { useApp } from "@/store/AppContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { VaultItemType } from "../../types/Types";
 import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput } from "./interfaces";
-import { useApp } from "@/store/AppContext";
 
 // Authentication Mutations
 export const useLoginMutation = () => {
@@ -108,4 +108,14 @@ export const useToggleFavoriteMutation = () => {
     },
   });
 };
+
+export const useVerifyPasswordMutation = () => {
+  return useMutation({
+    mutationFn: async (password: string) => {
+      const response = await axiosClient.post('/auth/verify-password', { password });
+      return response.data.data;
+    }
+  });
+};
+
 
