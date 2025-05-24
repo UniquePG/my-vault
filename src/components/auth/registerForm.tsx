@@ -56,7 +56,7 @@ export default function RegisterForm() {
         }
       }
     }, 300);
-  }, [currentStep]);
+  }, [currentStep, stepRefs]);
   
   // Animation variants
   const containerVariants = {

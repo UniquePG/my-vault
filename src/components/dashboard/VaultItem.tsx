@@ -27,7 +27,7 @@ const VaultItem: React.FC<VaultItemProps> = ({ item, showPassword, onToggle, onC
           <div className="ml-4">
             <div className="flex items-center">
               <h2 className="text-sm font-medium text-white">{item.title}</h2>
-              {item.favorite && <Star className="ml-2 h-4 w-4 text-yellow-400" />}
+              {item.isFavourite && <Star className="ml-2 h-4 w-4 text-yellow-400" />}
             </div>
             <div className="flex items-center text-sm text-gray-400">
               <Globe className="mr-1.5 h-4 w-4" />
