@@ -1,79 +1,110 @@
 import axiosClient from "@/lib/axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput, VaultItemResponse } from "./interfaces";
+import { VaultItemType } from "../../types/Types";
+import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput } from "./interfaces";
+import { useApp } from "@/store/AppContext";
 
-// Reusable API function for login
+// Authentication Mutations
 export const useLoginMutation = () => {
   const router = useRouter();
+  const {setUser,setIsAuthenticated} = useApp();
   
   return useMutation({
     mutationFn: async (credentials: LoginCredentials): Promise<LoginResponse> => {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(credentials),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Login failed');
+      const response = await axiosClient.post('/auth/login', credentials);
+
+      if (response.data.code !== 1) {
+        throw new Error(response.data.message || 'Login failed');
       }
-      
-      return response.json();
+
+      return response.data.data;
     },
     onSuccess: (data) => {
-      // Store auth token in localStorage or secure HTTP-only cookie via a separate API call
-      localStorage.setItem('authToken', data.token);
-      
-      // Redirect to dashboard
-      router.push('/dashboard');
+      console.log("loginsuccess", data);
+      if(data.user.otpVerified){
+        setIsAuthenticated(true)
+        localStorage.setItem('token', data.token);
+        setUser(data.user)
+        localStorage.setItem('user', JSON.stringify(data.user));
+        router.replace('/dashboard');
+      }else{
+        router.replace('/verify-otp');
+      }
     },
   });
 };
 
-// Reusable API function for signup
 export const useSignupMutation = () => {
   const router = useRouter();
+  const {setEmail} = useApp();
   
   return useMutation({
     mutationFn: async (credentials: SignupCredentials): Promise<SignupResponse> => {
-      const response = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(credentials),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Signup failed');
-      }
-      
-      return response.json();
+      const response = await axiosClient.post('/auth/register', credentials);
+      return response.data.data;
     },
-    onSuccess: () => {
-      // Redirect to OTP verification page
+    onSuccess: (data) => {
+      console.log("signupsuccess", data);
+      
+      setEmail(data.user.email);
       router.push('/verify-otp');
     },
   });
 };
 
+// Vault Item Mutations
 export const useAddVaultItemMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: VaultItemInput): Promise<VaultItemResponse> => {
-      const response = await axiosClient.post('/api/vault/add', data);
+    mutationFn: async (data: VaultItemInput): Promise<VaultItemType> => {
+      const response = await axiosClient.post('/vault/add', data);
       return response.data;
     },
     onSuccess: () => {
-      // Invalidate both the vault items list and any individual item queries
       queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
-      queryClient.invalidateQueries({ queryKey: ['vault'] });
+    },
+  });
+};
+
+export const useUpdateVaultItemMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<VaultItemInput> }): Promise<VaultItemType> => {
+      const response = await axiosClient.put(`/vault/edit/${id}`, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
+    },
+  });
+};
+
+export const useDeleteVaultItemMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string): Promise<void> => {
+      await axiosClient.delete(`/vault/delete/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
+    },
+  });
+};
+
+export const useToggleFavoriteMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, favorite }: { id: string; favorite: boolean }): Promise<VaultItemType> => {
+      const response = await axiosClient.put(`/vault/edit/${id}`, { favorite });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
     },
   });
 };

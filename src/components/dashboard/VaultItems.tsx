@@ -1,8 +1,10 @@
 // components/VaultItems.tsx
 'use client';
+
+import { useApp } from '@/store/AppContext';
 import { formatDistance } from 'date-fns';
 import { Copy, Eye, EyeOff, Link, Star } from 'lucide-react';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { VaultItemType } from '../../../types/Types';
 
 interface VaultItemsProps {
@@ -18,7 +20,34 @@ const VaultItems: React.FC<VaultItemsProps> = ({
   onToggle,
   onCopy,
 }) => {
-  if (items.length === 0) {
+  const { currentView, searchQuery } = useApp();
+
+  const filteredItems = useMemo(() => {
+    return items.filter(item => {
+      // Filter by category/view
+      if (currentView !== 'all') {
+        if (currentView === 'favorites' && !item.favorite) {
+          return false;
+        } else if (currentView !== 'favorites' && item.category !== currentView) {
+          return false;
+        }
+      }
+
+      // Filter by search query
+      if (searchQuery) {
+        const search = searchQuery.toLowerCase();
+        return (
+          item.title.toLowerCase().includes(search) ||
+          item.username.toLowerCase().includes(search) ||
+          (item.notes && item.notes.toLowerCase().includes(search))
+        );
+      }
+
+      return true;
+    });
+  }, [items, currentView, searchQuery]);
+
+  if (filteredItems.length === 0) {
     return (
       <div className="text-center text-gray-400 py-8">
         No vault items found
@@ -28,9 +57,9 @@ const VaultItems: React.FC<VaultItemsProps> = ({
 
   return (
     <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
+      {filteredItems.map((item) => (
         <div
-          key={item.id}
+          key={item._id}
           className="bg-gray-800 rounded-lg p-4 shadow-lg hover:bg-gray-750 transition-colors"
         >
           <div className="flex items-start justify-between mb-3">
@@ -45,14 +74,16 @@ const VaultItems: React.FC<VaultItemsProps> = ({
               </div>
               <p className="text-sm text-gray-400 truncate">{item.category}</p>
             </div>
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-indigo-400 hover:text-indigo-300 ml-2 flex-shrink-0"
-            >
-              <Link className="w-5 h-5" />
-            </a>
+            {item.url && (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-400 hover:text-indigo-300 ml-2 flex-shrink-0"
+              >
+                <Link className="w-5 h-5" />
+              </a>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -80,10 +111,10 @@ const VaultItems: React.FC<VaultItemsProps> = ({
                     <Copy className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => onToggle(item.id)}
+                    onClick={() => onToggle(item._id)}
                     className="text-gray-400 hover:text-gray-300 p-1"
                   >
-                    {showPasswordMap[item.id] ? (
+                    {showPasswordMap[item._id] ? (
                       <EyeOff className="w-4 h-4" />
                     ) : (
                       <Eye className="w-4 h-4" />
@@ -92,18 +123,14 @@ const VaultItems: React.FC<VaultItemsProps> = ({
                 </div>
               </div>
               <p className="text-sm text-white font-mono">
-                {showPasswordMap[item.id]
-                  ? item.password
-                  : '••••••••'}
+                {showPasswordMap[item._id] ? item.password : '••••••••'}
               </p>
             </div>
 
             {item.notes && (
               <div className="flex flex-col space-y-1">
                 <span className="text-sm text-gray-400">Notes</span>
-                <p className="text-sm text-white break-words">
-                  {item.notes}
-                </p>
+                <p className="text-sm text-white break-words">{item.notes}</p>
               </div>
             )}
           </div>

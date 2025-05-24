@@ -1,40 +1,33 @@
-import { getUserFromToken } from "@/lib/auth";
 import { encryptPassword } from "@/lib/encryption";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
 import User from "@/models/UserModel";
 import VaultItem from "@/models/VaultItemModel";
 import { NextRequest } from "next/server";
+import { ResponseCodes } from "@/utils/Constants";
+import { verifyUserToken } from "@/lib/helper";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
 
-    const token = req.headers.get("authorization")?.split(" ")[1];
-    if (!token) {
-      return sendResponse(401, "Unauthorized");
-    }
-
-    const user = await getUserFromToken(token);
-    if (!user) {
-      return sendResponse(401, "Invalid Token");
-    }
+    const user = await verifyUserToken(req);
+    
 
     const { name, emailOrUsername, password, url, notes, category } = await req.json();
 
-    if (!name || !emailOrUsername || !password || !category) {
-      return sendResponse(400, "Name, Email/Username, Password, and Category are required");
+    if (!name || !emailOrUsername || !password ) {
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
     }
 
     const userDetails = await User.findById(user._id);
     if (!userDetails) {
-      return sendResponse(404, "User not found");
+      return sendResponse(404, ResponseCodes.NOT_FOUND, "User not found");
     }
 
-    // Encrypt password using user's master password as key
     const encryptedPassword = await encryptPassword(password, userDetails.password);
 
-    const newItem = new VaultItem({
+    const data = {
       userId: user._id,
       title: name,
       username: emailOrUsername,
@@ -43,11 +36,14 @@ export async function POST(req: NextRequest) {
       notes,
       category,
       isFavourite: false,
-    });
+    }
+    
+
+    const newItem = new VaultItem(data);
 
     const savedItem = await newItem.save();
 
-    return sendResponse(201, "Vault Item Added Successfully", {
+    return sendResponse(201, ResponseCodes.SUCCESS, "Vault Item Added Successfully", {
       id: savedItem._id,
       title: savedItem.title,
       username: savedItem.username,
@@ -60,6 +56,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("Error adding vault item:", error);
-    return sendResponse(500, "Internal Server Error");
+    return sendResponse(500, ResponseCodes.ERROR, "Internal Server Error");
   }
 }

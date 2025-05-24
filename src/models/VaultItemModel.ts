@@ -21,7 +21,7 @@ const VaultItemSchema = new Schema<IVaultItem>({
   password: { type: String, required: true },
   url: { type: String },
   notes: { type: String },
-  category: { type: String, required: true, enum: ['email', 'financial', 'social', 'developer', 'entertainment'] },
+  category: { type: String, enum: ['email', 'financial', 'social', 'developer', 'entertainment', 'none'], default: 'none' },
   isFavourite: { type: Boolean, default: false },
   description: { type: String },
   createdAt: { type: Date, default: Date.now },

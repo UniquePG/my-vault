@@ -1,0 +1,49 @@
+// components/AuthGuard.tsx
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+interface AuthGuardProps {
+  children: React.ReactNode;
+}
+
+const isTokenExpired = (token: string): boolean => {
+    try {
+      const payloadBase64 = token.split('.')[1];
+      const payload = JSON.parse(atob(payloadBase64));
+      const exp = payload.exp;
+      return Date.now() >= exp * 1000;
+    } catch (err) {
+        console.log('Error decoding token', err);
+      return true;
+    }
+  };
+
+const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token'); // change key if needed
+
+    if (!token || isTokenExpired(token)) {
+    localStorage.removeItem('token'); 
+      router.replace('/login');
+    } else {
+      setLoading(false);
+    }
+  }, [router]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen text-white">
+        Checking authentication...
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+};
+
+export default AuthGuard;

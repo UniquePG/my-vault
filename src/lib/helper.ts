@@ -1,6 +1,12 @@
 import User from '@/models/UserModel';
 import { Types } from 'mongoose';
 import VaultItem from '@/models/VaultItemModel';
+import jwt from 'jsonwebtoken';
+import { NextRequest } from 'next/server';
+import { ResponseCodes } from '@/utils/Constants';
+import { getUserFromToken } from './auth';
+import { sendResponse } from './response';
+
 
 export async function getUserById(userId: string | Types.ObjectId) {
   try {
@@ -56,3 +62,24 @@ export async function getUserVaultItemById(itemId: string | Types.ObjectId, user
   export const generateOtp = (): string => {
     return Math.floor(100000 + Math.random() * 900000).toString();
   };
+
+export const generateJwtToken = (userId: string | Types.ObjectId, email: string) => {
+  return jwt.sign({ userId, email }, process.env.JWT_SECRET as string, { expiresIn: '1d' });
+}
+
+export const verifyUserToken = async (req: NextRequest) => {
+      const token = req.headers.get("authorization")?.split(" ")[1];
+    if (!token) {
+      return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Unauthorized");
+    }
+
+    const user = await getUserFromToken(token);
+
+    console.log("user from token-------->", user);
+    
+    if (!user) {
+      return sendResponse(401, ResponseCodes.AUTH_FAILED, "Invalid Token");
+    }
+
+    return user;
+}

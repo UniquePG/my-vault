@@ -1,23 +1,21 @@
+'use client';
+
+import { useApp } from '@/store/AppContext';
 // components/dashboard/Sidebar.tsx
 import { Folder, Home, LogOut, Settings, Star } from 'lucide-react';
 import React from 'react';
 
 interface SidebarProps {
-  open: boolean;
-  currentView: string;
-  onSetView: (view: string) => void;
-  profileName: string;
   onLogout: () => void;
   onSettings: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  open,
-  currentView,
-  onSetView,
   onLogout,
   onSettings
 }) => {
+  const { currentView, setCurrentView, sidebarOpen } = useApp();
+
   const menuItems = [
     { id: 'all', label: 'All Items', icon: <Home className="w-5 h-5" /> },
     { id: 'favorites', label: 'Favorites', icon: <Star className="w-5 h-5" /> },
@@ -31,7 +29,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside 
       className={`fixed inset-y-0 left-0 transform ${
-        open ? 'translate-x-0' : '-translate-x-full'
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       } md:relative md:translate-x-0 z-40 w-64 bg-gray-800 transition-transform duration-300 ease-in-out`}
     >
       <div className="h-full flex flex-col">
@@ -39,7 +37,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           {menuItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => onSetView(item.id)}
+              onClick={() => setCurrentView(item.id)}
               className={`w-full flex items-center px-4 py-2 text-sm rounded-lg transition-colors ${
                 currentView === item.id
                   ? 'bg-indigo-600 text-white'
