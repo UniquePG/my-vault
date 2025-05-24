@@ -12,7 +12,7 @@ export interface SignupResponse {
     email: string;
     firstName: string;
     lastName: string;
-  };
+  }
 }
 
 
@@ -27,7 +27,13 @@ export interface LoginResponse {
   user: {
     id: string;
     email: string;
-    name: string;
+    firstName: string;
+    lastName: string;
+    otpVerified: boolean;
+    createdAt: string;
+    updatedAt: string;
+
+
   };
 }
 

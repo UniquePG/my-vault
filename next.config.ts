@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  plugins: [import('tailwind-scrollbar-hide')],
 
   /* config options here */
   // webpack: (config, { isServer }) => {

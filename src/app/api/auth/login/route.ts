@@ -1,57 +1,65 @@
 import { connectDB } from '@/lib/mongoDb';
 import User from '@/models/UserModel';
-import jwt from 'jsonwebtoken';
 import { NextRequest } from 'next/server';
-import { sendResponse } from '@/lib/response'; // <-- added this import
+import { sendResponse } from '@/lib/response';
 import { verifyMasterPassword } from '@/lib/auth';
+import { ResponseCodes } from '@/utils/Constants';
+import { generateJwtToken } from '@/lib/helper';
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const { email, password } = await req.json();
 
+    // Validation error
     if (!email || !password) {
-      return sendResponse(400, 'Email and password are required.', { success: false });
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Email and password are required.', { success: false });
     }
 
     const user = await User.findOne({ email });
 
+    // Authentication failed (invalid email)
     if (!user) {
-      return sendResponse(401, 'Invalid email or password.', { success: false });
+      return sendResponse(401, ResponseCodes.AUTH_FAILED, 'Invalid email or password.', { success: false });
     }
 
-    const isPasswordCorrect = await verifyMasterPassword( user.password, password);
+    const isPasswordCorrect = await verifyMasterPassword(user.password, password);
 
+    // Authentication failed (wrong password)
     if (!isPasswordCorrect) {
-      return sendResponse(401, 'Invalid email or password.', { success: false });
+      return sendResponse(401, ResponseCodes.AUTH_FAILED, 'Invalid email or password.', { success: false });
     }
 
-    // Check if 2FA is enabled
+    // Action required (2FA flow)
     if (user.is2FAEnabled) {
-      return sendResponse(206, '2FA Required.', { twoFA: true, userId: user._id });
+      return sendResponse(206, ResponseCodes.ACTION_REQUIRED, '2FA Required.', {
+        twoFA: true,
+        userId: user._id,
+      });
     }
 
-    // If no 2FA required, generate JWT token
-    const token = jwt.sign(
-      { userId: user._id, email: user.email },
-      process.env.JWT_SECRET as string,
-      { expiresIn: '7d' } // Session for 7 days
-    );
+    // Successful login
+    const token = generateJwtToken(user._id, user.email);
 
-    console.log('user', user);
-
-    return sendResponse(200, 'Login successful.', {
-    success: true,
+    return sendResponse(200, ResponseCodes.SUCCESS, 'Login successful.', {
+      success: true,
       token,
       user: {
         id: user._id,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        is2FAEnabled: user.is2FAEnabled,
+        otpVerified: user.otpVerified,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+
       },
     });
   } catch (error) {
     console.error('Login Error:', error);
-    return sendResponse(500, 'Internal Server Error.', { success: false });
+
+    // Internal server error
+    return sendResponse(500, ResponseCodes.ERROR, 'Internal Server Error.', { success: false });
   }
 }
