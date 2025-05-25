@@ -1,16 +1,17 @@
 'use client';
 
+import { usePWA } from '@/hooks/usePWA';
 import { useApp } from '@/store/AppContext';
-import { KeyRound, Menu } from 'lucide-react';
+import { Download, KeyRound, Menu } from 'lucide-react';
 import React from 'react';
 
 interface HeaderProps {
-
   onAddNewPassword: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({  onAddNewPassword }) => {
+const Header: React.FC<HeaderProps> = ({ onAddNewPassword }) => {
   const { user, sidebarOpen, setSidebarOpen } = useApp();
+  const { canInstall, install } = usePWA();
 
   return (
     <header className="fixed top-0 left-0 right-0 h-16 bg-gray-800 flex items-center px-4 z-30 border-b border-gray-700">
@@ -30,6 +31,16 @@ const Header: React.FC<HeaderProps> = ({  onAddNewPassword }) => {
 
       {/* Actions */}
       <div className="flex items-center space-x-4">
+        {canInstall && (
+          <button
+            onClick={install}
+            className="flex items-center px-3 py-1.5 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors"
+          >
+            <Download className="h-4 w-4 mr-1.5" />
+            Install App
+          </button>
+        )}
+
         {/* Add New Password Button - Hidden on mobile, shown as FAB instead */}
         <button 
           onClick={onAddNewPassword}

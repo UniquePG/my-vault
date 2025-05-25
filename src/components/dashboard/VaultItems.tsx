@@ -25,7 +25,7 @@ interface PasswordState {
 interface VaultItemsProps {
   items: VaultItemType[];
   onCopy: (text: string) => void;
-  setItemToEdit: ({}) => void;
+  setItemToEdit: React.Dispatch<React.SetStateAction<VaultItemType | null>>;
 
 }
 

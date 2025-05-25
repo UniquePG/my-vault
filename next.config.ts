@@ -1,21 +1,14 @@
-import type { NextConfig } from "next";
+import withPWA from 'next-pwa';
 
-const nextConfig: NextConfig = {
-
-  /* config options here */
-  // webpack: (config, { isServer }) => {
-  //   if (!isServer) {
-  //     // Prevent errors when client-side bundles try to import node.js core modules
-  //     config.resolve.fallback = {
-  //       fs: false,
-  //       path: false,
-  //       os: false,
-  //       crypto: false,
-  //       util: false,
-  //     };
-  //   }
-  //   return config;
-  // },
+const nextConfig = {
+  experimental: {
+    serverActions: true, // ✅ correct
+  },
 };
 
-export default nextConfig;
+export default withPWA({
+  dest: 'public',
+  register: true,
+  skipWaiting: true,
+  disable: process.env.NODE_ENV === 'development',
+})(nextConfig);
