@@ -1,8 +1,7 @@
-import { hashMasterPassword,  verifyMasterPassword } from "@/lib/auth";
-import { getUserByIdWithPass, verifyUserToken } from "@/lib/helper";
+import { hashMasterPassword, verifyMasterPassword } from "@/lib/auth";
+import { getUserByIdWithPass, updateMasterPasswordAndReEncryptVault, verifyUserToken } from "@/lib/helper";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
-import UserModel from "@/models/UserModel";
 import { ResponseCodes } from "@/utils/Constants";
 import { NextRequest } from "next/server";
 
@@ -31,18 +30,17 @@ export async function POST(req: NextRequest) {
     const isValid = await verifyMasterPassword(userWithPass.password, oldPassword);
     if (!isValid) {
       return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Current password is incorrect");
-    }
-
-    // Hash new password
+    }    // Hash new password
     const hashedNewPassword = await hashMasterPassword(newPassword);
 
-    // Update password
-    await UserModel.findByIdAndUpdate(user.id, {
-      password: hashedNewPassword,
-      updatedAt: new Date(),
-    });
+    // Update master password and re-encrypt all vault items
+    await updateMasterPasswordAndReEncryptVault(
+      user._id,
+      userWithPass.password, // Old master password hash
+      hashedNewPassword // New master password hash
+    );
 
-    return sendResponse(200, ResponseCodes.SUCCESS, "Password updated successfully");
+    return sendResponse(200, ResponseCodes.SUCCESS, "Password updated and vault items re-encrypted successfully");
   } catch (error) {
     console.error("Error updating password:", error);
     return sendResponse(500, ResponseCodes.ERROR, "Internal server error");

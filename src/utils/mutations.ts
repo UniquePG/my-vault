@@ -2,7 +2,7 @@ import axiosClient from "@/lib/axios";
 import { useApp } from "@/store/AppContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { VaultItemType } from "../../types/Types";
+import { UpdateVaultItemType, VaultItemType } from "../../types/Types";
 import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput } from "./interfaces";
 
 // Authentication Mutations
@@ -70,10 +70,10 @@ export const useAddVaultItemMutation = () => {
 
 export const useUpdateVaultItemMutation = () => {
   const queryClient = useQueryClient();
-
+  
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<VaultItemInput> }): Promise<VaultItemType> => {
-      const response = await axiosClient.put(`/vault/edit/${id}`, data);
+    mutationFn: async ({ data }: {data: Partial<UpdateVaultItemType> }) => {
+      const response = await axiosClient.put(`/vault/edit/`, data);
       return response.data;
     },
     onSuccess: () => {
@@ -84,10 +84,13 @@ export const useUpdateVaultItemMutation = () => {
 
 export const useDeleteVaultItemMutation = () => {
   const queryClient = useQueryClient();
-
+  
   return useMutation({
-    mutationFn: async (id: string): Promise<void> => {
-      await axiosClient.delete(`/vault/delete/${id}`);
+    mutationFn: async (id: string) => {
+      const response = await axiosClient.delete(`/vault/delete/`, {
+        data: { id }
+      } );
+      return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
@@ -113,7 +116,7 @@ export const useVerifyPasswordMutation = () => {
   return useMutation({
     mutationFn: async (password: string) => {
       const response = await axiosClient.post('/auth/verify-password', { password });
-      return response.data.data;
+      return response.data;
     }
   });
 };
