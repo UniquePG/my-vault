@@ -41,7 +41,6 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
 
   const deleteVaultItemMutation = useDeleteVaultItemMutation();
 
-  console.log("pendingDecrypt", pendingDecrypt);
 
   // Simulate loading state for demonstration
   useEffect(() => {
@@ -109,7 +108,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
         masterPassword
       );
 
-      console.log("resulttt", result);
+      // console.log("resulttt", result);
       
 
       if (result.success && result.decryptedPassword) {

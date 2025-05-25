@@ -49,7 +49,7 @@ export default function UpdatePasswordDialog({ isOpen, onClose }: UpdatePassword
           oldPassword: values.oldPassword,
           newPassword: values.newPassword,
         });
-        console.log("resultttt", result);
+        // console.log("resultttt", result);
 
         if (result.code === 1) {
           toast.success('Password updated successfully');
