@@ -16,7 +16,7 @@ export async function decryptVaultPassword(itemId: string | null, encryptedPassw
 
     // Decrypt the password using the provided master password
     const decryptedPassword = await decryptPassword(encryptedPassword, masterPassword);
-    console.log("Decrypted password:", decryptedPassword);
+    // console.log("Decrypted password:", decryptedPassword);
     return {
       success: true,
       message: "Password decrypted successfully",

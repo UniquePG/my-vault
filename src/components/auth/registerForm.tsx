@@ -1,14 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useFormik } from 'formik';
-import * as Yup from 'yup';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import { PasswordStrengthIndicator } from '@/utils/helperUI';
 import { useSignupMutation } from '@/utils/mutations';
 import { RegisterValidationSchema } from '@/utils/validators';
+import { useFormik } from 'formik';
+import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import RegisterLoader from '../loaders/RegistrationLoader';
 
 
@@ -19,9 +18,19 @@ export default function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const signupMutation = useSignupMutation();
-  const stepRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
-
   
+  // Create refs outside of useMemo
+  const step1Ref = useRef<HTMLDivElement>(null);
+  const step2Ref = useRef<HTMLDivElement>(null);
+  const step3Ref = useRef<HTMLDivElement>(null);
+  
+  // Use the refs in useMemo
+  const stepRefs = useMemo(() => [
+    step1Ref,
+    step2Ref,
+    step3Ref
+  ], []);
+
   const formik = useFormik({
     initialValues: {
       firstName: '',
@@ -44,18 +53,24 @@ export default function RegisterForm() {
       }
     },
   });
-  
-  // Auto-focus on first input of current step
+    // Auto-focus on first input of current step, but only on desktop
   useEffect(() => {
-    setTimeout(() => {
-      const currentStepElement = stepRefs[currentStep].current;
-      if (currentStepElement) {
-        const firstInput = currentStepElement.querySelector('input');
-        if (firstInput) {
-          firstInput.focus();
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent
+    );
+    
+    // Only auto-focus on desktop devices
+    if (!isMobileDevice) {
+      setTimeout(() => {
+        const currentStepElement = stepRefs[currentStep].current;
+        if (currentStepElement) {
+          const firstInput = currentStepElement.querySelector('input');
+          if (firstInput) {
+            firstInput.focus();
+          }
         }
-      }
-    }, 300);
+      }, 300);
+    }
   }, [currentStep, stepRefs]);
   
   // Animation variants

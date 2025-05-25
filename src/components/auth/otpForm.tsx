@@ -16,7 +16,7 @@ import CommonLoader from '../loaders/CommonLoader';
 // Main OTP Verification Component
 const VerifyOtp = () => {
   const {email, setUser} = useApp();
-  console.log("emaill", email);
+  // console.log("emaill", email);
   
   const router = useRouter();
   const [userEmail, setUserEmail] = useState(email);
