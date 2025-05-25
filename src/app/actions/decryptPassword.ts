@@ -27,7 +27,7 @@ export async function decryptVaultPassword(itemId: string | null, encryptedPassw
     console.error("Error decrypting password:", error);
     return {
       success: false,
-      error: "Failed to decrypt password",
+      message: "Failed to decrypt password",
       decryptedPassword: null
     };
   }

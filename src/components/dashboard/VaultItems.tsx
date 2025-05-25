@@ -1,13 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // components/VaultItems.tsx
 "use client";
 
 import { decryptVaultPassword } from "@/app/actions/decryptPassword";
 import { Shimmer } from "@/components/ui/shimmer";
 import { useApp } from "@/store/AppContext";
+import { useDeleteVaultItemMutation } from "@/utils/mutations";
 import { formatDistance } from "date-fns";
-import { Copy, Eye, EyeOff, Link, Star } from "lucide-react";
+import { Copy, Eye, EyeOff, Link, Pencil, Star, Trash2 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
 import { VaultItemType } from "../../../types/Types";
+import DeleteVaultItemDialog from "./DeleteVaultItemDialog";
 import VaultItemSkeleton from "./VaultItemSkeleton";
 import VerifyPasswordDialog from "./VerifyPasswordDialog";
 
@@ -21,16 +25,23 @@ interface PasswordState {
 interface VaultItemsProps {
   items: VaultItemType[];
   onCopy: (text: string) => void;
+  setItemToEdit: React.Dispatch<React.SetStateAction<VaultItemType | null>>;
+
 }
 
-const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
+const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit }) => {
   const { currentView, searchQuery } = useApp();
   const [passwordStates, setPasswordStates] = useState<PasswordState>({});
   const [pendingDecrypt, setPendingDecrypt] = useState<{
     itemId: string;
     password: string;
   } | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<VaultItemType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const deleteVaultItemMutation = useDeleteVaultItemMutation();
+
+  console.log("pendingDecrypt", pendingDecrypt);
 
   // Simulate loading state for demonstration
   useEffect(() => {
@@ -98,6 +109,9 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
         masterPassword
       );
 
+      console.log("resulttt", result);
+      
+
       if (result.success && result.decryptedPassword) {
         setPasswordStates((prev) => ({
           ...prev,
@@ -106,11 +120,34 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
             decryptedValue: result.decryptedPassword,
           },
         }));
+
+      }else{
+        toast.error(result.message || "Failed to decrypt password");
       }
     } finally {
       setPendingDecrypt(null);
     }
   };
+
+  const handleEdit = (item: VaultItemType) => {
+    setItemToEdit(item);
+  };
+
+  const handleDelete = (item: VaultItemType) => {
+    setItemToDelete(item);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      await deleteVaultItemMutation.mutateAsync(itemToDelete._id);
+      toast.success("Item deleted successfully");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to delete item");
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
@@ -163,7 +200,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
               key={item._id}
               className="group relative bg-gray-800/40 backdrop-blur-sm rounded-xl overflow-hidden transition-all duration-300 hover:bg-gray-700/40 hover:shadow-lg hover:shadow-indigo-500/10 border border-gray-700/50 flex flex-col"
             >
-              {/* <Shimmer /> */}
+              <Shimmer />
               {/* Header Section */}
               <div className="p-4 border-b border-gray-700/50">
                 <div className="flex items-start justify-between">
@@ -180,16 +217,32 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
                       {item.category}
                     </p>
                   </div>
-                  {item.url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all"
+                  <div className="flex items-center gap-2">
+                    {item.url && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all group-hover:bg-gray-700/50"
+                      >
+                        <Link className="w-4 h-4" />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => handleEdit(item)}
+                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                      title="Edit item"
                     >
-                      <Link className="w-4 h-4" />
-                    </a>
-                  )}
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item)}
+                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-red-400 hover:text-red-300 hover:bg-gray-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                      title="Delete item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>{" "}
               {/* Content Section */}
@@ -305,6 +358,15 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy }) => {
         }}
         onVerified={handleVerifyPassword}
       />
+
+      <DeleteVaultItemDialog
+        isOpen={!!itemToDelete}
+        onClose={() => setItemToDelete(null)}
+        onConfirmDelete={handleConfirmDelete}
+        itemTitle={itemToDelete?.title || ""}
+      />
+
+
     </>
   );
 };

@@ -1,15 +1,19 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useAddVaultItemMutation } from "@/utils/mutations";
+import { useAddVaultItemMutation, useUpdateVaultItemMutation } from "@/utils/mutations";
 import { useFormik } from "formik";
 import { Eye, EyeOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "react-hot-toast";
 import * as Yup from "yup";
+import { VaultItemType } from "../../../types/Types";
 import CommonLoader from "../loaders/CommonLoader";
 
 interface AddPasswordFormProps {
   onClose: () => void;
+  itemToEdit?: VaultItemType;
 }
 
 const categories = [
@@ -33,28 +37,47 @@ const validationSchema = Yup.object({
   notes: Yup.string(),
 });
 
-const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose }) => {
+const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }) => {
   const [showPassword, setShowPassword] = useState(false);
   const addVaultItemMutation = useAddVaultItemMutation();
+  const updateVaultItemMutation = useUpdateVaultItemMutation();
   const router = useRouter();
+  const isEditMode = !!itemToEdit;
 
   const formik = useFormik({
     initialValues: {
-      name: "",
-      emailOrUsername: "",
+      name: itemToEdit?.title || "",
+      emailOrUsername: itemToEdit?.username || "",
       password: "",
-      url: "",
-      category: "",
-      notes: "",
+      url: itemToEdit?.url || "",
+      category: itemToEdit?.category || "",
+      notes: itemToEdit?.notes || "",
     },
     validationSchema,
     onSubmit: async (values) => {
       try {
-        await addVaultItemMutation.mutateAsync(values);
-        router.refresh(); // Refresh the page to show the new item
+        if (isEditMode && itemToEdit) {
+          await updateVaultItemMutation.mutateAsync({
+            data: {
+              id: itemToEdit._id,
+              title: values.name,
+              username: values.emailOrUsername,
+              password: values.password,
+              url: values.url,
+              notes: values.notes,
+              category: values.category,
+            }
+          });
+          toast.success("Password updated successfully");
+        } else {
+          await addVaultItemMutation.mutateAsync(values);
+          toast.success("Password added successfully");
+        }
+        router.refresh(); // Refresh the page to show the changes
         onClose();
-      } catch (error) {
-        console.error("Error adding vault item:", error);
+      } catch (error: any) {
+        console.error("Error saving vault item:", error);
+        toast.error(error.response?.data?.message || "Failed to save password");
       }
     },
   });
@@ -69,13 +92,15 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose }) => {
             className="absolute right-4 top-4 p-2 hover:bg-gray-700 rounded-lg transition-colors"
           >
             <X className="h-5 w-5 text-gray-400" />
-          </button>
-
-          {/* Header */}
+          </button>          {/* Header */}
           <div className="px-6 pt-6 pb-4">
-            <h2 className="text-2xl font-bold text-white">Add New Password</h2>
+            <h2 className="text-2xl font-bold text-white">
+              {isEditMode ? "Edit Password" : "Add New Password"}
+            </h2>
             <p className="text-gray-400 mt-1">
-              Securely store your passwords in your vault
+              {isEditMode
+                ? "Update your stored password details"
+                : "Securely store your passwords in your vault"}
             </p>
           </div>
 
@@ -242,12 +267,13 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose }) => {
                 type="submit"
                 disabled={
                   addVaultItemMutation.isPending ||
+                  updateVaultItemMutation.isPending ||
                   !formik.isValid ||
                   !formik.dirty
                 }
                 className="bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/50 text-white font-medium px-6 py-2 rounded-lg transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
               >
-                {addVaultItemMutation.isPending ? (
+                {addVaultItemMutation.isPending || updateVaultItemMutation.isPending ? (
                   <>
                     <svg
                       className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
@@ -269,22 +295,19 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose }) => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Saving...
+                    {isEditMode ? "Updating..." : "Saving..."}
                   </>
                 ) : (
-                  "Save Password"
-                )}
-              </button>
+                  isEditMode ? "Update Password" : "Save Password"
+                )}          </button>
             </div>
           </form>
         </div>
       </div>
 
-      {
-        addVaultItemMutation.isPending && (
-          <CommonLoader />
-        )
-      }
+      {(addVaultItemMutation.isPending || updateVaultItemMutation.isPending) && (
+        <CommonLoader />
+      )}
     </>
   );
 };

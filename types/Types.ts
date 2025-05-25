@@ -6,7 +6,19 @@ export interface VaultItemType {
   password: string;
   url?: string;
   notes?: string;
-  category?: 'email' | 'financial' | 'social' | 'developer' | 'entertainment';
+  category?: string;
+  isFavourite: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface UpdateVaultItemType {
+  id: string;
+  title: string;
+  username: string;
+  password: string;
+  url?: string;
+  notes?: string;
+  category?: string;
   isFavourite: boolean;
   createdAt: string;
   updatedAt: string;
