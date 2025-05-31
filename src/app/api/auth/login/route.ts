@@ -1,10 +1,10 @@
-import { connectDB } from '@/lib/mongoDb';
-import User from '@/models/UserModel';
-import { NextRequest } from 'next/server';
-import { sendResponse } from '@/lib/response';
 import { verifyMasterPassword } from '@/lib/auth';
-import { ResponseCodes } from '@/utils/Constants';
 import { generateJwtToken } from '@/lib/helper';
+import { connectDB } from '@/lib/mongoDb';
+import { sendResponse } from '@/lib/response';
+import User from '@/models/UserModel';
+import { ResponseCodes } from '@/utils/Constants';
+import { NextRequest } from 'next/server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -41,20 +41,23 @@ export async function POST(req: NextRequest) {
     // Successful login
     const token = generateJwtToken(user._id, user.email);
 
+    // Include encryption credentials in response for client-side encryption
+    const userData = {
+      id: user._id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      encryptionSalt: user.encryptionSalt, // Send back the salt for client-side encryption
+      otpVerified: user.otpVerified,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      twoFactorEnabled: user.twoFactorEnabled,
+    };
+
     return sendResponse(200, ResponseCodes.SUCCESS, 'Login successful.', {
       success: true,
       token,
-      user: {
-        id: user._id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        is2FAEnabled: user.is2FAEnabled,
-        otpVerified: user.otpVerified,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-
-      },
+      user: userData,
     });
   } catch (error) {
     console.error('Login Error:', error);

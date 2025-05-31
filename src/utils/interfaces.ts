@@ -1,9 +1,12 @@
+import { EncryptedData } from "../../types/Types";
+
 //--------------------------------------Register Form--------------------------------------
 export interface SignupCredentials {
   firstName: string;
   lastName: string;
   email: string;
   password: string;
+  encryptionSalt: string;
 }
 
 export interface SignupResponse {
@@ -12,7 +15,8 @@ export interface SignupResponse {
     email: string;
     firstName: string;
     lastName: string;
-  }
+  },
+  password: string; // This is the plaintext password used for encryption
 }
 
 
@@ -30,11 +34,11 @@ export interface LoginResponse {
     firstName: string;
     lastName: string;
     otpVerified: boolean;
+    encryptionSalt?: string;
     createdAt: string;
     updatedAt: string;
-
-
   };
+  password: string; // This is the plaintext password used for encryption
 }
 
 //--------------------------------------OTP Form--------------------------------------
@@ -57,7 +61,7 @@ export interface VerifyOtpResponse {
 export interface VaultItemInput {
   name: string;
   emailOrUsername: string;
-  password: string;
+  password: EncryptedData | string;
   url?: string;
   notes?: string;
   category: string;

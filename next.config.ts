@@ -1,4 +1,6 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import withPWA from 'next-pwa';
+import type { Configuration } from 'webpack';
 
 const nextConfig = {
   experimental: {
@@ -6,6 +8,7 @@ const nextConfig = {
   },
 };
 
+// Don't type this explicitly to avoid conflict with next-pwa's internal Next types
 export default withPWA({
   dest: 'public',
   register: true,

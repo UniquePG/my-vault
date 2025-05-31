@@ -1,28 +1,39 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+ 
 'use client';
 
-import { useState} from 'react';
+import axiosClient from '@/lib/axios';
+import { BrowserCrypto } from '@/lib/browserCrypto';
+import { OtpData, useApp } from '@/store/AppContext';
+import { CountdownTimer, OtpInput } from '@/utils/helperUI';
+import { VerifyOtpRequest } from '@/utils/interfaces';
+import { getDataFromLocalStorage, removeDataFromLocalStorage, setDataToLocalStorage } from '@/utils/localStorageServices';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { VerifyOtpProps, VerifyOtpRequest, VerifyOtpResponse } from '@/utils/interfaces';
-import { CountdownTimer, OtpInput } from '@/utils/helperUI';
-import axiosClient from '@/lib/axios';
-import { useApp } from '@/store/AppContext';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import CommonLoader from '../loaders/CommonLoader';
 
 
 // Main OTP Verification Component
 const VerifyOtp = () => {
-  const {email, setUser} = useApp();
-  // console.log("emaill", email);
-  
+  const {setUser} = useApp();
   const router = useRouter();
-  const [userEmail, setUserEmail] = useState(email);
+  // const [otpData.email, setotpData.email] = useState(email);
   const [otpValue, setOtpValue] = useState('');
   const [isTimerExpired, setIsTimerExpired] = useState(false);
   const [error, setError] = useState('');
+
+  const [storedOtpData, setStoredOtpData] = useState<OtpData | null>(null);
+
+  // Fetch from localStorage after hydration
+  useEffect(() => {
+    const otpData = getDataFromLocalStorage<OtpData>('otpData');
+    setStoredOtpData(otpData);
+  }, []);
+
+  // console.log("otpdataaa", getDataFromLocalStorage('otpData'));
+  
 
   // Handle OTP verification
   const verifyMutation = useMutation({
@@ -34,16 +45,32 @@ const VerifyOtp = () => {
       }
       
       return response.data.data
-    },
-    onSuccess: (data) => {
+    },      
+    onSuccess: async (data) => {
       if (data.user.otpVerified) {
         // Store token if provided
         if (data.token) {
-          localStorage.setItem('token', data.token);
-          setUser(data.user);
-          localStorage.setItem('user', data.user);
+          // // console.log("otpverifiedpassword", storedOtpData, data);
+          
+          // Generate encryption key from password
+          const encryptionKey = await BrowserCrypto.generateEncryptionKey(
+            storedOtpData?.password || '',
+            data.user.encryptionSalt
+          );
+          // console.log("passwordEncKeyy", encryptionKey);
+          // Store user data with encryption key
+          const userData = {
+            ...data.user,
+            password: storedOtpData?.password,
+            encryptionKey,
+          };
+
+          setUser(userData);
+           setDataToLocalStorage('token', data.token);
+           setDataToLocalStorage('user', userData);
+          removeDataFromLocalStorage('otpData');
+          router.replace('/dashboard');
         }
-        router.replace('/dashboard');
       }
     },
     onError: (error: Error) => {
@@ -60,7 +87,7 @@ const VerifyOtp = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: userEmail }),
+        body: JSON.stringify({ email: storedOtpData?.email }),
       });
       
       if (!response.ok) {
@@ -80,7 +107,7 @@ const VerifyOtp = () => {
   });
 
   const handleVerify = () => {
-    if (!userEmail) {
+    if (!storedOtpData?.email) {
       setError('Email is required');
       return;
     }
@@ -91,11 +118,11 @@ const VerifyOtp = () => {
     }
     
     setError('');
-    verifyMutation.mutate({ email: userEmail, otp: otpValue });
+    verifyMutation.mutate({ email: storedOtpData?.email, otp: otpValue });
   };
 
   const handleResend = () => {
-    if (!userEmail) {
+    if (!storedOtpData?.email) {
       setError('Email is required');
       return;
     }
@@ -106,7 +133,7 @@ const VerifyOtp = () => {
 
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gray-900" suppressHydrationWarning>
         <motion.div 
           className="bg-gray-800 p-8 rounded-lg shadow-md w-full max-w-md"
           initial={{ opacity: 0, y: 20 }}
@@ -117,7 +144,13 @@ const VerifyOtp = () => {
             <p className="text-gray-300 mt-2">
               {`We've sent a verification code to`}
               <br />
-              <span className="font-medium">{userEmail || 'your email'}</span>
+              <span className="font-medium">
+                {storedOtpData?.email ? (
+                  storedOtpData.email
+                ) : (
+                  <span className="inline-block h-5 w-36 rounded bg-gray-300 animate-pulse" />
+                )}
+              </span>
             </p>
           </div>
 
@@ -128,7 +161,7 @@ const VerifyOtp = () => {
               </label>
               <input
                 type="email"
-                value={userEmail}
+                value={otpData.email}
                 onChange={handleEmailChange}
                 className="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Enter your email"

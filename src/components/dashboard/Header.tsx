@@ -14,7 +14,7 @@ const Header: React.FC<HeaderProps> = ({ onAddNewPassword }) => {
   const { canInstall, install } = usePWA();
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 bg-gray-800 flex items-center px-4 z-30 border-b border-gray-700">
+    <header className="fixed top-0 left-0 right-0 h-16 bg-black/20 backdrop-blur-lg flex items-center px-4 z-30 border-b border-gray-700">
       {/* Mobile Menu Toggle */}
       <button 
         onClick={() => setSidebarOpen(!sidebarOpen)}

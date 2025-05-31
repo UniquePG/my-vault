@@ -1,10 +1,10 @@
 import { connectDB } from '@/lib/mongoDb';
+import { sendResponse } from '@/lib/response'; // <-- added this import
 import User from '@/models/UserModel';
-import { authenticator } from 'otplib';
+import { ResponseCodes } from '@/utils/Constants';
 import jwt from 'jsonwebtoken';
 import { NextRequest } from 'next/server';
-import { sendResponse } from '@/lib/response'; // <-- added this import
-import { ResponseCodes } from '@/utils/Constants';
+import { authenticator } from 'otplib';
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       process.env.NEXTAUTH_SECRET as string,
       { expiresIn: '7d' }
     );
-console.log("jwtToken", jwtToken);
+// console.log("jwtToken", jwtToken);
     return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
   } catch (error) {
     console.error('2FA Error:', error);

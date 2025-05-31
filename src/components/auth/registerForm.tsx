@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
+import { BrowserCrypto } from '@/lib/browserCrypto';
 import { PasswordStrengthIndicator } from '@/utils/helperUI';
 import { useSignupMutation } from '@/utils/mutations';
 import { RegisterValidationSchema } from '@/utils/validators';
@@ -41,15 +42,22 @@ export default function RegisterForm() {
     },
     validationSchema: RegisterValidationSchema[currentStep],
     validateOnChange: true,
-    validateOnBlur: true,
-    onSubmit: (values) => {
+    validateOnBlur: true,    
+    onSubmit: async (values) => {
       if (currentStep < 2) {
         // Move to next step
         setCurrentStep(currentStep + 1);
       } else {
-        // Submit the form
+        // Generate encryption salt for the new user
+        const encryptionSalt = BrowserCrypto.generateSalt();
+        
+        // Submit the form with all required data
         const { confirmPassword, ...signupData } = values;
-        signupMutation.mutate(signupData);
+        
+        signupMutation.mutate({
+          ...signupData,
+          encryptionSalt
+        });
       }
     },
   });
@@ -108,7 +116,7 @@ export default function RegisterForm() {
 
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center bg-gray-900 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 p-4">
         <div className="w-full max-w-md">
           {/* Progress indicator */}
           <div className="flex items-center justify-between mb-8">
@@ -151,7 +159,7 @@ export default function RegisterForm() {
           </div>
           
           {/* Card */}
-          <div className="bg-gray-800 rounded-xl shadow-2xl overflow-hidden">
+          <div className="bg-black/20 rounded-xl shadow-2xl overflow-hidden">
             {/* Header */}
             <div className="px-8 pt-8 pb-4">
               <h1 className="text-3xl font-bold text-white mb-2">Create account</h1>

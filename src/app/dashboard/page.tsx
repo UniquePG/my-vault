@@ -48,7 +48,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900">
       <Toaster
         position="top-center"
         toastOptions={{
@@ -73,16 +73,16 @@ export default function DashboardPage() {
       />
       <Header onAddNewPassword={() => setShowAddPassword(true)} />
       <MobileNav currentPath="dashboard" />
-      <div className="flex h-[calc(100vh-4rem)] pt-16">
+      <div className="flex h-[100vh] pt-16">
         <Sidebar onLogout={handleLogout} onSettings={handleSettings} />
 
         <main className="flex-1 p-4 md:p-6 overflow-y-auto">
           <div className="max-w-7xl mx-auto space-y-6">
-            <div className="bg-gray-800/50 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
+            <div className="bg-black-20 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
               <SearchBar />
             </div>
 
-            <div className="bg-gray-800/50 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
+            <div className="bg-black/20 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
               <div className="mb-6">
                 <h2 className="text-2xl font-semibold text-white">
                   Your Vault

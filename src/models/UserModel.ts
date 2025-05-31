@@ -1,10 +1,11 @@
-import { Schema, Document, models, model } from 'mongoose';
+import { Document, model, models, Schema } from 'mongoose';
 
 export interface IUser extends Document {
   firstName: string;
   lastName: string;
   email: string;
   password: string;
+  encryptionSalt: string;
   twoFactorEnabled: boolean;
   twoFactorSecret?: string;
   otpVerified?: boolean;
@@ -18,6 +19,7 @@ const UserSchema = new Schema<IUser>({
   lastName: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  encryptionSalt: { type: String, required: true },
   twoFactorEnabled: { type: Boolean, default: false },
   twoFactorSecret: { type: String },
   otp: { type: String, required: true },

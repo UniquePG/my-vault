@@ -3,6 +3,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { getDataFromLocalStorage } from './localStorageServices';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -25,13 +26,15 @@ const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('token'); // change key if needed
+    const token = getDataFromLocalStorage<string>('token'); // change key if needed
 
     if (!token || isTokenExpired(token)) {
-    localStorage.removeItem('token'); 
+      getDataFromLocalStorage('token'); 
       router.replace('/login');
+      setLoading(false);
     } else {
       setLoading(false);
+      router.replace('/dashboard'); // or wherever you want to redirect authenticated users
     }
   }, [router]);
 

@@ -1,15 +1,12 @@
 import axiosClient from "@/lib/axios";
-import { useApp } from "@/store/AppContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { UpdateVaultItemType, VaultItemType } from "../../types/Types";
 import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput } from "./interfaces";
+import { setDataToLocalStorage } from "./localStorageServices";
 
 // Authentication Mutations
 export const useLoginMutation = () => {
-  const router = useRouter();
-  const {setUser,setIsAuthenticated} = useApp();
-  
   return useMutation({
     mutationFn: async (credentials: LoginCredentials): Promise<LoginResponse> => {
       const response = await axiosClient.post('/auth/login', credentials);
@@ -18,36 +15,25 @@ export const useLoginMutation = () => {
         throw new Error(response.data.message || 'Login failed');
       }
 
-      return response.data.data;
-    },
-    onSuccess: (data) => {
-      console.log("loginsuccess", data);
-      if(data.user.otpVerified){
-        setIsAuthenticated(true)
-        localStorage.setItem('token', data.token);
-        setUser(data.user)
-        localStorage.setItem('user', JSON.stringify(data.user));
-        router.replace('/dashboard');
-      }else{
-        router.replace('/verify-otp');
-      }
-    },
+      return { ...response.data.data, password: credentials.password };
+    }
   });
 };
 
 export const useSignupMutation = () => {
   const router = useRouter();
-  const {setEmail} = useApp();
+  // const {setEmail} = useApp();
   
   return useMutation({
     mutationFn: async (credentials: SignupCredentials): Promise<SignupResponse> => {
       const response = await axiosClient.post('/auth/register', credentials);
-      return response.data.data;
+      return {...response.data.data, password: credentials.password};
     },
     onSuccess: (data) => {
-      console.log("signupsuccess", data);
+      // console.log("signupsuccess", data);
       
-      setEmail(data.user.email);
+      // setEmail(data.user.email);
+      setDataToLocalStorage('otpData', {email: data.user.email, password: data.password});
       router.push('/verify-otp');
     },
   });
@@ -132,6 +118,44 @@ export const useUpdatePasswordMutation = () => {
       const response = await axiosClient.post('/auth/update-password', data);
       return response.data;
     }
+  });
+};
+
+interface UpdateMasterPasswordResponse {
+  success: boolean;
+  message: string;
+}
+
+interface UpdateMasterPasswordPayload {
+  oldPassword: string;
+  newPassword: string;
+  newEncryptionSalt: string;
+  reEncryptedItems: Array<{
+    _id: string;
+    password: {
+      data: string;
+      iv: string;
+    };
+  }>;
+}
+
+export const useUpdateMasterPasswordMutation = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (payload: UpdateMasterPasswordPayload): Promise<UpdateMasterPasswordResponse> => {
+      const response = await axiosClient.post('/vault/update-user-password', payload);
+      
+      if (response.data.code !== 1) {
+        throw new Error(response.data.message || 'Failed to update master password');
+      }
+
+      return response.data.data;
+    },
+    onSuccess: () => {
+      // Invalidate and refetch vault items after password update
+      queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
+    },
   });
 };
 

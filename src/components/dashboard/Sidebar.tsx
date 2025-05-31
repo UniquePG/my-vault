@@ -30,7 +30,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     <aside 
       className={`fixed inset-y-0 left-0 transform ${
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      } md:relative md:translate-x-0 z-40 w-64 bg-gray-800 transition-transform duration-300 ease-in-out`}
+      } md:relative md:translate-x-0 z-40 w-64 bg-black/40 backdrop-blur-xl transition-transform duration-300 ease-in-out`}
     >
       <div className="h-full flex flex-col">
         <nav className="flex-1 px-2 py-4 space-y-2">
