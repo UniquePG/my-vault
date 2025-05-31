@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       process.env.NEXTAUTH_SECRET as string,
       { expiresIn: '7d' }
     );
-// console.log("jwtToken", jwtToken);
+  console.log("jwtToken", jwtToken);
     return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
   } catch (error) {
     console.error('2FA Error:', error);
