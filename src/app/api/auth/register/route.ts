@@ -1,23 +1,23 @@
-import { connectDB } from "@/lib/mongoDb";
-import User from "@/models/UserModel";
-import { NextRequest } from "next/server";
 import { hashMasterPassword } from "@/lib/auth";
-import { sendResponse } from "@/lib/response";
-import { generateOtpTemplate } from "@/lib/mailer/templates/otpEmail";
 import { generateOtp } from "@/lib/helper";
 import { sendEmail } from "@/lib/mailer/mailService";
+import { generateOtpTemplate } from "@/lib/mailer/templates/otpEmail";
+import { connectDB } from "@/lib/mongoDb";
+import { sendResponse } from "@/lib/response";
+import User from "@/models/UserModel";
 import { ResponseCodes } from "@/utils/Constants";
+import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
-    const { email, password, firstName, lastName } = await req.json();
+    const { email, password, firstName, lastName, encryptionSalt } = await req.json();
 
-    console.log("Received data:", { email, password, firstName, lastName });
+    // console.log("Received data:", { email, firstName, lastName });
 
     //  Basic validations
-    if (!email || !password) {
-      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Email and password are required.', { success: false });
+    if (!email || !password || !encryptionSalt) {
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Email, password, and encryption credentials are required.', { success: false });
     }
 
     if (password.length < 8) {
@@ -34,13 +34,14 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await hashMasterPassword(password);
     const otp = generateOtp();
 
-    //  Create user instance
+    //  Create user instance with client-generated encryption salt
     const newUser = new User({
       email,
       password: hashedPassword,
       firstName,
       lastName,
       otp,
+      encryptionSalt // Store the client-generated encryption salt
     });
 
     //  Send OTP email
@@ -49,16 +50,22 @@ export async function POST(req: NextRequest) {
 
     if (success) {
       await newUser.save();
-      return sendResponse(200, ResponseCodes.SUCCESS, 'OTP sent successfully', { success: true, user: newUser  });
+      return sendResponse(200, ResponseCodes.SUCCESS, 'Registration successful', {
+        success: true,
+        user: {
+          id: newUser._id,
+          email: newUser.email,
+          firstName: newUser.firstName,
+          lastName: newUser.lastName,
+          otpVerified: newUser.otpVerified,
+          encryptionSalt: newUser.encryptionSalt // Send back the salt for client-side encryption
+        }
+      });
+    } else {
+      return sendResponse(500, ResponseCodes.ERROR, 'Failed to send OTP email');
     }
-
-    // Email sending failed
-    return sendResponse(500, ResponseCodes.FORBIDDEN, 'Failed to send OTP', { success: false, });
-
   } catch (error) {
-    console.error("Error in register API:", error);
-
-    //  Server crash or unknown issue
-    return sendResponse(500, ResponseCodes.ERROR, 'Something went wrong.', { success: false });
+    console.error('Registration error:', error);
+    return sendResponse(500, ResponseCodes.ERROR, 'Registration failed');
   }
 }

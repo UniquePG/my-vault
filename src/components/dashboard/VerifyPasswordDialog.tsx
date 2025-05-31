@@ -31,8 +31,8 @@ export default function VerifyPasswordDialog({ isOpen, onClose, onVerified }: Ve
       try {
         const result = await verifyMutation.mutateAsync(values.password);
         // console.log("verifyresult", result);
-        if (result?.code === 1 && result?.data?.userEncPassword) {
-          onVerified(result?.data?.userEncPassword);
+        if (result?.code === 1 && result?.data?.userEncPassword && result?.data?.verified) {
+          onVerified(values.password);
           formik.resetForm();
         }
       } catch (error: any) {        

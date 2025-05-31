@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { getDataFromLocalStorage } from '@/utils/localStorageServices';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 interface User {
     id: string;
@@ -8,14 +9,20 @@ interface User {
     firstName: string;
     lastName: string;
     otpVerified: boolean;
+    encryptionSalt?: string;
+    encryptionKey?: string; // Derived encryption key for client-side operations
     createdAt: string;
     updatedAt: string;
+    password?: string; // Raw password needed for client-side encryption
+}
+
+export interface OtpData {
+  email?: string;
+  password?: string;
 }
 
 interface AppContextType {
   user: User | null;
-  email: string | undefined;
-  setEmail: (email: string) => void;
   setUser: (user: User | null) => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (value: boolean) => void;
@@ -29,8 +36,6 @@ interface AppContextType {
 
 const defaultContext: AppContextType = {
   user: null,
-  email: '',
-  setEmail: () => {},
   setUser: () => {},
   isAuthenticated: false,
   setIsAuthenticated: () => {},
@@ -54,19 +59,31 @@ export function AppProvider({ children }: AppProviderProps) {
   const [currentView, setCurrentView] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [email, setEmail] = useState('');
-
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    const storedToken = localStorage.getItem('token');
+    async function initializePersistedData() {
+      try {
+        const storedUser =  getDataFromLocalStorage<User>('user');
+        const storedToken =  getDataFromLocalStorage<string>('token');
+        
+        if (storedUser && storedToken) {
+          setUser(storedUser);
+          setIsAuthenticated(true);
+        } else {
+          setUser(null);
+          setIsAuthenticated(false);
+        }        
 
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setIsAuthenticated(true);
-    } else {
-      setUser(null);
-      setIsAuthenticated(false);
+      } catch (error) {
+        console.error('Error loading persisted data:', error);
+        setUser(null);
+        setIsAuthenticated(false);
+      }
     }
+
+    initializePersistedData();
+
+
+
   }, []);
 
   return (
@@ -82,8 +99,6 @@ export function AppProvider({ children }: AppProviderProps) {
         setSidebarOpen,
         searchQuery,
         setSearchQuery,
-        email,
-        setEmail,
       }}
     >
       {children}

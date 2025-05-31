@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useUpdatePasswordMutation } from '@/utils/mutations';
+import { useUpdateMasterPassword } from '@/hooks/useUpdateMasterPassword';
+import { BrowserCrypto } from '@/lib/browserCrypto';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useFormik } from 'formik';
 import { Eye, EyeOff, KeyRound, X } from 'lucide-react';
@@ -34,8 +35,7 @@ export default function UpdatePasswordDialog({ isOpen, onClose }: UpdatePassword
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const updatePasswordMutation = useUpdatePasswordMutation();
-
+  const updatePasswordMutation = useUpdateMasterPassword();
   const formik = useFormik({
     initialValues: {
       oldPassword: '',
@@ -45,21 +45,27 @@ export default function UpdatePasswordDialog({ isOpen, onClose }: UpdatePassword
     validationSchema,
     onSubmit: async (values) => {
       try {
-        const result = await updatePasswordMutation.mutateAsync({
+        // Generate a new salt for the new password
+        const newEncryptionSalt = BrowserCrypto.generateSalt();
+
+        // Generate a new encryption key for the new password
+        const newEncryptionKey = await BrowserCrypto.generateEncryptionKey(
+          values.newPassword,
+          newEncryptionSalt
+        );
+
+        await updatePasswordMutation.mutateAsync({
           oldPassword: values.oldPassword,
           newPassword: values.newPassword,
+          newEncryptionKey,
+          newEncryptionSalt
         });
-        // console.log("resultttt", result);
 
-        if (result.code === 1) {
-          toast.success('Password updated successfully');
-          formik.resetForm();
-          onClose();
-        } else {
-          toast.error(result.message || 'Failed to update password');
-        }
+        toast.success('Password updated successfully!');
+        formik.resetForm();
+        onClose();
       } catch (error: any) {
-        toast.error(error.message || 'Failed to update password');
+        toast.error(error?.response?.data?.message || 'Failed to update password');
       }
     },
   });

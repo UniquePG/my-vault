@@ -76,7 +76,7 @@ export const verifyUserToken = async (req: NextRequest) => {
 
     const user = await getUserFromToken(token);
 
-    console.log("user from token-------->", user);
+    // console.log("user from token-------->", user);
     
     if (!user) {
       return sendResponse(401, ResponseCodes.AUTH_FAILED, "Invalid Token");

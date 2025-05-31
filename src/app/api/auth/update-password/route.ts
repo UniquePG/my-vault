@@ -18,10 +18,10 @@ export async function POST(req: NextRequest) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Both old and new passwords are required");
     }
 
-    console.log("tokenuserrrr", user);
+    // console.log("tokenuserrrr", user);
     // Get user with password
     const userWithPass = await getUserByIdWithPass(user._id);
-    console.log("User with password fetched:", userWithPass);
+    // console.log("User with password fetched:", userWithPass);
     if (!userWithPass) {
       return sendResponse(404, ResponseCodes.NOT_FOUND, "User not found");
     }

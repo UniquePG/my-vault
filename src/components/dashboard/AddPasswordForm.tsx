@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { BrowserCrypto } from "@/lib/browserCrypto";
+import { AppContext } from "@/store/AppContext";
 import { useAddVaultItemMutation, useUpdateVaultItemMutation } from "@/utils/mutations";
 import { useFormik } from "formik";
 import { Eye, EyeOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "react-hot-toast";
 import * as Yup from "yup";
 import { VaultItemType } from "../../../types/Types";
@@ -43,6 +45,9 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
   const updateVaultItemMutation = useUpdateVaultItemMutation();
   const router = useRouter();
   const isEditMode = !!itemToEdit;
+  const { user } = useContext(AppContext);
+
+  // console.log("user", user);
 
   const formik = useFormik({
     initialValues: {
@@ -50,34 +55,46 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
       emailOrUsername: itemToEdit?.username || "",
       password: "",
       url: itemToEdit?.url || "",
-      category: itemToEdit?.category || "",
+      category: itemToEdit?.category || "none",
       notes: itemToEdit?.notes || "",
     },
     validationSchema,
-    onSubmit: async (values) => {
+    onSubmit: async (values) => {      
       try {
-        if (isEditMode && itemToEdit) {
-          await updateVaultItemMutation.mutateAsync({
-            data: {
-              id: itemToEdit._id,
-              title: values.name,
-              username: values.emailOrUsername,
-              password: values.password,
-              url: values.url,
-              notes: values.notes,
-              category: values.category,
-            }
-          });
-          toast.success("Password updated successfully");
-        } else {
-          await addVaultItemMutation.mutateAsync(values);
-          toast.success("Password added successfully");
+        if (!user?.encryptionKey || !user?.encryptionSalt) {
+          throw new Error("Missing encryption credentials");
         }
-        router.refresh(); // Refresh the page to show the changes
+        
+        // Encrypt only the password using the derived encryption key
+        const encryptedPassword = await BrowserCrypto.encryptData(
+          values.password,
+          user.encryptionKey,
+          user.encryptionSalt
+        );
+
+        const payload = {
+          name: values.name,
+          emailOrUsername: values.emailOrUsername,
+          password: encryptedPassword,
+          url: values.url,
+          notes: values.notes,
+          category: values.category,
+        };
+
+        if (isEditMode && itemToEdit?._id) {
+          await updateVaultItemMutation.mutateAsync({
+            data: {...payload, id: itemToEdit._id, },
+          });
+          toast.success("Password updated successfully!");
+        } else {
+          await addVaultItemMutation.mutateAsync(payload);
+          toast.success("Password added successfully!");
+        }
+
+        router.refresh();
         onClose();
       } catch (error: any) {
-        console.error("Error saving vault item:", error);
-        toast.error(error.response?.data?.message || "Failed to save password");
+        toast.error(error.message || "Something went wrong!");
       }
     },
   });

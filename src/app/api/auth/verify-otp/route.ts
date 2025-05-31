@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
           otpVerified: user.otpVerified,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
+          encryptionSalt: user.encryptionSalt,
         },
       }
     );

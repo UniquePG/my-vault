@@ -1,46 +1,47 @@
-import { encryptPassword } from "@/lib/encryption";
+import { verifyUserToken } from "@/lib/helper";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
-import User from "@/models/UserModel";
 import VaultItem from "@/models/VaultItemModel";
-import { NextRequest } from "next/server";
 import { ResponseCodes } from "@/utils/Constants";
-import { verifyUserToken } from "@/lib/helper";
+import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
-
     const user = await verifyUserToken(req);
-    
-
-    const { name, emailOrUsername, password, url, notes, category } = await req.json();
-
-    if (!name || !emailOrUsername || !password ) {
-      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
+    // console.log("userrr", user);
+    if (!user) {
+      return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Not authenticated");
     }
 
-    const userDetails = await User.findById(user._id);
-    if (!userDetails) {
-      return sendResponse(404, ResponseCodes.NOT_FOUND, "User not found");
+    const { 
+      name, 
+      emailOrUsername, 
+      password, // This should be already encrypted on the client side
+      url, 
+      notes, 
+      category 
+    } = await req.json();
+
+
+    // Validate the request
+    if (!name || !emailOrUsername || !password || !password.data || !password.iv) {
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required fields");
     }
 
-    const encryptedPassword = await encryptPassword(password, userDetails.password);
-
+    // Create new vault item with encrypted password
     const data = {
       userId: user._id,
       title: name,
       username: emailOrUsername,
-      password: encryptedPassword,
+      password, // Store the encrypted password object {data, iv}
       url,
       notes,
       category,
       isFavourite: false,
-    }
-    
+    };
 
     const newItem = new VaultItem(data);
-
     const savedItem = await newItem.save();
 
     return sendResponse(201, ResponseCodes.SUCCESS, "Vault Item Added Successfully", {
@@ -50,12 +51,14 @@ export async function POST(req: NextRequest) {
       url: savedItem.url,
       notes: savedItem.notes,
       category: savedItem.category,
-      createdAt: savedItem.createdAt,
-      updatedAt: savedItem.updatedAt,
+      password: savedItem.password, // Return the encrypted password object
       isFavourite: savedItem.isFavourite,
+      createdAt: savedItem.createdAt,
+      updatedAt: savedItem.updatedAt
     });
+
   } catch (error) {
     console.error("Error adding vault item:", error);
-    return sendResponse(500, ResponseCodes.ERROR, "Internal Server Error");
+    return sendResponse(500, ResponseCodes.ERROR, "Failed to add vault item");
   }
 }

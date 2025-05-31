@@ -2,13 +2,14 @@
 // components/VaultItems.tsx
 "use client";
 
-import { decryptVaultPassword } from "@/app/actions/decryptPassword";
+// import { decryptVaultPassword } from "@/app/actions/decryptPassword";
 import { Shimmer } from "@/components/ui/shimmer";
-import { useApp } from "@/store/AppContext";
+import { BrowserCrypto, EncryptedData } from "@/lib/browserCrypto";
+import { AppContext, useApp } from "@/store/AppContext";
 import { useDeleteVaultItemMutation } from "@/utils/mutations";
 import { formatDistance } from "date-fns";
 import { Copy, Eye, EyeOff, Link, Pencil, Star, Trash2 } from "lucide-react";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import { VaultItemType } from "../../../types/Types";
 import DeleteVaultItemDialog from "./DeleteVaultItemDialog";
@@ -34,13 +35,15 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
   const [passwordStates, setPasswordStates] = useState<PasswordState>({});
   const [pendingDecrypt, setPendingDecrypt] = useState<{
     itemId: string;
-    password: string;
+    password: EncryptedData;
   } | null>(null);
   const [itemToDelete, setItemToDelete] = useState<VaultItemType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const deleteVaultItemMutation = useDeleteVaultItemMutation();
+   const { user } = useContext(AppContext);
 
+   // console.log("userrr", user);
 
   // Simulate loading state for demonstration
   useEffect(() => {
@@ -77,7 +80,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
     });
   }, [items, currentView, searchQuery]);
 
-  const handlePasswordClick = (id: string, password: string) => {
+  const handlePasswordClick = (id: string, password: EncryptedData) => {
     if (!passwordStates[id]?.isVisible) {
       setPasswordStates((prev) => ({
         ...prev,
@@ -101,14 +104,19 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
   const handleVerifyPassword = async (masterPassword: string) => {
     if (!pendingDecrypt) return;
 
-    try {
-      const result = await decryptVaultPassword(
-        pendingDecrypt.itemId,
-        pendingDecrypt.password,
-        masterPassword
+    try {      // First, generate encryption key from master password
+      const encryptionKey = await BrowserCrypto.generateEncryptionKey(
+        masterPassword,
+        user?.encryptionSalt || ""
       );
 
-      // console.log("resulttt", result);
+      const result = await BrowserCrypto.decryptData(
+        pendingDecrypt.password,
+        encryptionKey,
+        user?.encryptionSalt || "",
+      );
+
+      // // console.log("resulttt", result);
       
 
       if (result.success && result.decryptedPassword) {
@@ -121,7 +129,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
         }));
 
       }else{
-        toast.error(result.message || "Failed to decrypt password");
+        toast.error("Failed to decrypt password");
       }
     } finally {
       setPendingDecrypt(null);
@@ -160,7 +168,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
   if (filteredItems.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4">
-        <div className="bg-gray-700/30 rounded-full p-4 mb-4">
+        <div className="bg-gray-500/30 rounded-full p-4 mb-4">
           <svg
             className="w-12 h-12 text-gray-500"
             fill="none"
@@ -184,6 +192,8 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
       </div>
     );
   }
+  // console.log("filteredItems", filteredItems);
+  
 
   return (
     <>
@@ -277,7 +287,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                     <div className="flex items-center space-x-1 opacity-0 group-hover/field:opacity-100 transition-opacity">
                       <button
                         onClick={() =>
-                          onCopy(passwordState.decryptedValue || item.password)
+                          onCopy(passwordState.decryptedValue || item.password.data)
                         }
                         className="p-1.5 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all"
                         title="Copy password"

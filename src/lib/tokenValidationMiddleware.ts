@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { getUserFromToken } from "@/lib/auth";
+import { sendResponse } from "@/lib/response";
+import { ResponseCodes } from "@/utils/Constants";
 import { NextRequest, NextResponse } from "next/server";
 
 // Extend NextRequest to include a user property
@@ -7,9 +10,6 @@ declare module "next/server" {
     user?: any;
   }
 }
-import { getUserFromToken } from "@/lib/auth";
-import { sendResponse } from "@/lib/response";
-import { ResponseCodes } from "@/utils/Constants";
 
 // List of public routes that do not require token verification
 const publicRoutes = [
@@ -22,7 +22,7 @@ export async function tokenValidationMiddleware(req: NextRequest) {
   try {
     const url = req.url;
 
-    console.log("Request URL:", url);
+    // console.log("Request URL:", url);
     
 
     // Skip token validation for public routes
@@ -37,7 +37,7 @@ export async function tokenValidationMiddleware(req: NextRequest) {
 
     const user = await getUserFromToken(token);
 
-    console.log("user from token:", user);
+    // console.log("user from token:", user);
     
     if (!user) {
       return sendResponse(401, ResponseCodes.AUTH_FAILED, "Invalid Token");

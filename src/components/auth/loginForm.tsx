@@ -1,33 +1,81 @@
 "use client";
 
-import { useState } from "react";
-import { useFormik } from "formik";
-import Link from "next/link";
+import { BrowserCrypto } from "@/lib/browserCrypto";
+import { useApp } from "@/store/AppContext";
+import { setDataToLocalStorage } from "@/utils/localStorageServices";
 import { useLoginMutation } from "@/utils/mutations";
 import { loginValidationSchema } from "@/utils/validators";
+import { useFormik } from "formik";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import CommonLoader from "../loaders/CommonLoader";
+
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const loginMutation = useLoginMutation();
-
+  // const { setUser } = useContext(AppContext);
+  const router = useRouter();
+const { setUser, setIsAuthenticated } = useApp();
   const formik = useFormik({
     initialValues: {
       email: "",
       password: "",
     },
     validationSchema: loginValidationSchema,
-    onSubmit: (values) => {
-      loginMutation.mutate(values);
+    onSubmit: async (values) => {
+  loginMutation.mutate(values, {
+    onSuccess: async (response) => {
+      // console.log("loginsuccess", response);
+
+      if (!response.user.otpVerified) {
+        setDataToLocalStorage('otpData', {
+          email: response.user.email,
+          password: values.password
+        });
+        return router.replace('/verify-otp');
+      }
+
+      if (!response.user.encryptionSalt) {
+        throw new Error('Encryption salt is missing from user data');
+      }
+
+      const encryptionKey = await BrowserCrypto.generateEncryptionKey(
+        values.password,
+        response.user.encryptionSalt
+      );
+
+      const userWithExtraFields = {
+        ...response.user,
+        password: values.password,
+        encryptionKey,
+      };
+
+      // Set user and token in global state
+      setIsAuthenticated(true);
+      setUser(userWithExtraFields);
+
+      // Store in localStorage
+      setDataToLocalStorage('token', response.token);
+      setDataToLocalStorage('user', JSON.stringify(userWithExtraFields));
+
+      router.replace('/dashboard');
     },
+    onError: (err) => {
+      console.error('Login failed:', err.message);
+      // Handle error (toast, alert, etc.)
+    }
+  });
+},
   });
 
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center bg-gray-900 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 p-4">
         <div className="w-full max-w-md">
           {/* Card */}
-          <div className="bg-gray-800 rounded-xl shadow-2xl overflow-hidden">
+          <div className="bg-black/20 rounded-xl shadow-2xl overflow-hidden">
             {/* Header */}
             <div className="px-8 pt-8 pb-4">
               <h1 className="text-3xl font-bold text-white mb-2">
