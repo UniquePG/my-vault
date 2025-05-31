@@ -61,7 +61,6 @@ const VerifyOtp = () => {
           // Store user data with encryption key
           const userData = {
             ...data.user,
-            password: storedOtpData?.password,
             encryptionKey,
           };
 

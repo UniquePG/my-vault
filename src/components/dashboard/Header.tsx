@@ -73,13 +73,7 @@ const Header: React.FC<HeaderProps> = ({ onAddNewPassword }) => {
         </button> */}
       </div>
 
-      {/* Mobile Add Password FAB */}
-      <button 
-        onClick={onAddNewPassword}
-        className="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 rounded-full flex items-center justify-center shadow-lg transition-colors"
-      >
-        <span className="text-white text-2xl">+</span>
-      </button>
+
     </header>
   );
 };

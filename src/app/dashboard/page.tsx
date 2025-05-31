@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { VaultItemType } from "../../../types/Types";
+import { removeDataFromLocalStorage } from "@/utils/localStorageServices";
 
 export default function DashboardPage() {
   const [showAddPassword, setShowAddPassword] = useState(false);
@@ -25,7 +26,8 @@ export default function DashboardPage() {
 
   const handleLogout = () => {
     // Clear all user data
-    localStorage.removeItem("token");
+    removeDataFromLocalStorage("token");
+    removeDataFromLocalStorage("user");
     setUser(null);
     setIsAuthenticated(false);
     router.push("/login");
@@ -110,6 +112,13 @@ export default function DashboardPage() {
           </div>
         </main>
       </div>{" "}
+            {/* Mobile Add Password FAB */}
+      <button 
+        onClick={() => setShowAddPassword(true)}
+        className="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 rounded-full flex items-center justify-center shadow-lg transition-colors"
+      >
+        <span className="text-white text-2xl">+</span>
+      </button>
       {showAddPassword && (
         <AddPasswordForm onClose={() => setShowAddPassword(false)} />
       )}

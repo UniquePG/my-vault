@@ -48,7 +48,6 @@ const { setUser, setIsAuthenticated } = useApp();
 
       const userWithExtraFields = {
         ...response.user,
-        password: values.password,
         encryptionKey,
       };
 

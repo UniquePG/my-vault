@@ -14,7 +14,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
   onSettings
 }) => {
-  const { currentView, setCurrentView, sidebarOpen } = useApp();
+  const { currentView, setCurrentView,  sidebarOpen, setSidebarOpen } = useApp();
 
   const menuItems = [
     { id: 'all', label: 'All Items', icon: <Home className="w-5 h-5" /> },
@@ -25,6 +25,11 @@ const Sidebar: React.FC<SidebarProps> = ({
     { id: 'developer', label: 'Developer', icon: <Folder className="w-5 h-5" /> },
     { id: 'entertainment', label: 'Entertainment', icon: <Folder className="w-5 h-5" /> },
   ];
+
+  const HandleMenuItemClick = (id: string) => {
+    setCurrentView(id);
+    setSidebarOpen(!sidebarOpen); // Close sidebar on item click
+  }
 
   return (
     <aside 
@@ -37,7 +42,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           {menuItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setCurrentView(item.id)}
+              onClick={() => HandleMenuItemClick(item.id)}
               className={`w-full flex items-center px-4 py-2 text-sm rounded-lg transition-colors ${
                 currentView === item.id
                   ? 'bg-indigo-600 text-white'
