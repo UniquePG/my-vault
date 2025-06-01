@@ -84,3 +84,29 @@ export interface VaultApiResponse {
   message: string;
   data?: VaultItemResponse;
 }
+
+//--------------------------------------Update Profile--------------------------------------
+export interface UpdateProfileResponse {
+  code: number;
+  message: string;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    otpVerified: boolean;
+    encryptionSalt: string;
+    profilePicture?: string;
+    phoneNumber?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    bio?: string;
+    location?: string;
+    socialLinks?: {
+      instagram?: string;
+      linkedin?: string;
+    };
+    createdAt: string;
+    updatedAt: string;
+  };
+};

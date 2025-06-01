@@ -226,7 +226,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                       {item.category}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     {item.url && (
                       <a
                         href={item.url}
@@ -239,19 +239,20 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                     )}
                     <button
                       onClick={() => handleEdit(item)}
-                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all"
                       title="Edit item"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(item)}
-                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-red-400 hover:text-red-300 hover:bg-gray-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                      className="flex-shrink-0 p-2 rounded-lg bg-gray-700/30 text-red-400 hover:text-red-300 hover:bg-gray-700/50 transition-all"
                       title="Delete item"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+
                 </div>
               </div>{" "}
               {/* Content Section */}
@@ -264,7 +265,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                     </span>
                     <button
                       onClick={() => onCopy(item.username)}
-                      className="opacity-0 group-hover/field:opacity-100 p-1.5 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all"
+                      className="md:opacity-0 group-hover/field:opacity-100 p-1.5 rounded-lg bg-gray-700/30 text-indigo-400 hover:text-indigo-300 hover:bg-gray-700/50 transition-all"
                       title="Copy username"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -284,7 +285,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                     <span className="text-sm font-medium text-gray-400">
                       Password
                     </span>
-                    <div className="flex items-center space-x-1 opacity-0 group-hover/field:opacity-100 transition-opacity">
+                    <div className="flex items-center space-x-1 opacity-100 md:opacity-0 md:group-hover/field:opacity-100 transition-opacity">
                       <button
                         onClick={() =>
                           onCopy(passwordState.decryptedValue || item.password.data)

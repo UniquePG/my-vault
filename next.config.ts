@@ -1,17 +1,29 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import withPWA from 'next-pwa';
-import type { Configuration } from 'webpack';
+import type { NextConfig } from 'next';
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   experimental: {
-    serverActions: true, // ✅ correct
+    serverActions: {
+      bodySizeLimit: '2mb'
+    },
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https' as const,
+        hostname: 'res.cloudinary.com',
+      },
+    ],
   },
 };
 
 // Don't type this explicitly to avoid conflict with next-pwa's internal Next types
-export default withPWA({
+const withPWAConfig = withPWA({
   dest: 'public',
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
-})(nextConfig);
+}) as (config: NextConfig) => NextConfig;
+
+export default withPWAConfig(nextConfig);

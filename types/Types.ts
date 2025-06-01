@@ -15,6 +15,16 @@ export interface User {
   twoFactorSecret?: string;
   otpVerified?: boolean;
   otp?: string;
+  phoneNumber?: string;
+  dateOfBirth?: Date;
+  gender?: 'male' | 'female' | 'other';
+  profilePicture?: string;
+  bio?: string;
+  socialLinks?: {
+    instagram?: string;
+    linkedin?: string;
+  };
+  location?: string;
 }
 
 export interface VaultItemType {

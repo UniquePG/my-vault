@@ -1,7 +1,7 @@
 // components/AuthGuard.tsx
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { getDataFromLocalStorage } from './localStorageServices';
 
@@ -10,35 +10,36 @@ interface AuthGuardProps {
 }
 
 const isTokenExpired = (token: string): boolean => {
-    try {
-      const payloadBase64 = token.split('.')[1];
-      const payload = JSON.parse(atob(payloadBase64));
-      const exp = payload.exp;
-      return Date.now() >= exp * 1000;
-    } catch (err) {
-        console.log('Error decoding token', err);
-      return true;
-    }
-  };
+  try {
+    const payloadBase64 = token.split('.')[1];
+    const payload = JSON.parse(atob(payloadBase64));
+    const exp = payload.exp;
+    return Date.now() >= exp * 1000;
+  } catch (err) {
+    console.log('Error decoding token', err);
+    return true;
+  }
+};
 
 const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const pathname = usePathname();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const token = getDataFromLocalStorage<string>('token'); // change key if needed
+    const token = getDataFromLocalStorage<string>('token');
 
     if (!token || isTokenExpired(token)) {
-      getDataFromLocalStorage('token'); 
-      router.replace('/login');
-      setLoading(false);
+      setIsAuthenticated(false);
+      if (pathname !== '/login') {
+        router.replace('/login');
+      }
     } else {
-      setLoading(false);
-      router.replace('/dashboard'); // or wherever you want to redirect authenticated users
+      setIsAuthenticated(true);
     }
-  }, [router]);
+  }, [router, pathname]);
 
-  if (loading) {
+  if (isAuthenticated === null) {
     return (
       <div className="flex justify-center items-center h-screen text-white">
         Checking authentication...
@@ -46,7 +47,7 @@ const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
     );
   }
 
-  return <>{children}</>;
+  return isAuthenticated ? <>{children}</> : null;
 };
 
 export default AuthGuard;

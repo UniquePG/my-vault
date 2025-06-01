@@ -1,8 +1,9 @@
 // src/app/layout.tsx
-import './globals.css';
-import { ReactNode } from 'react';
-import { Providers } from './providers';
+import { Toaster } from "@/components/ui/toaster";
 import type { Metadata, Viewport } from 'next';
+import { ReactNode } from 'react';
+import './globals.css';
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'My Vault',
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body suppressHydrationWarning>
         <Providers>
           {children}
+          <Toaster />
         </Providers>
       </body>
     </html>

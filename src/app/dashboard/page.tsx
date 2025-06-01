@@ -10,32 +10,16 @@ import UpdatePasswordDialog from "@/components/dashboard/UpdatePasswordDialog";
 import VaultItems from "@/components/dashboard/VaultItems";
 import { useVaultItems } from "@/hooks/useVaultItems";
 import { useApp } from "@/store/AppContext";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { VaultItemType } from "../../../types/Types";
 
 export default function DashboardPage() {
   const [showAddPassword, setShowAddPassword] = useState(false);
-  const router = useRouter();
-  const { setUser, setIsAuthenticated } = useApp();
+  const { handleLogout, handleSettings, showSettings, setShowSettings } = useApp();
   const { data: vaultData, error } = useVaultItems();
     const [itemToEdit, setItemToEdit] = useState<VaultItemType | null>(null);
-  
 
-  const handleLogout = () => {
-    // Clear all user data
-    localStorage.removeItem("token");
-    setUser(null);
-    setIsAuthenticated(false);
-    router.push("/login");
-  };
-
-  const [showSettings, setShowSettings] = useState(false);
-
-  const handleSettings = () => {
-    setShowSettings(true);
-  };
 
   const handleCopyText = async (text: string) => {
     try {
@@ -110,6 +94,13 @@ export default function DashboardPage() {
           </div>
         </main>
       </div>{" "}
+            {/* Mobile Add Password FAB */}
+      <button 
+        onClick={() => setShowAddPassword(true)}
+        className="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 rounded-full flex items-center justify-center shadow-lg transition-colors"
+      >
+        <span className="text-white text-2xl">+</span>
+      </button>
       {showAddPassword && (
         <AddPasswordForm onClose={() => setShowAddPassword(false)} />
       )}

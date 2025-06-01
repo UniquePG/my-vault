@@ -48,17 +48,14 @@ const { setUser, setIsAuthenticated } = useApp();
 
       const userWithExtraFields = {
         ...response.user,
-        password: values.password,
         encryptionKey,
       };
 
       // Set user and token in global state
       setIsAuthenticated(true);
-      setUser(userWithExtraFields);
-
-      // Store in localStorage
+      setUser(userWithExtraFields);      // Store in localStorage as objects
       setDataToLocalStorage('token', response.token);
-      setDataToLocalStorage('user', JSON.stringify(userWithExtraFields));
+      setDataToLocalStorage('user', userWithExtraFields);
 
       router.replace('/dashboard');
     },
