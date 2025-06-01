@@ -47,11 +47,18 @@ export async function POST(req: NextRequest) {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      phoneNumber: user.phoneNumber,
+      dateOfBirth: user.dateOfBirth ? user.dateOfBirth.toISOString() : undefined,
+      location: user.location,
+      bio: user.bio,
+      profilePicture: user.profilePicture,
+      socialLinks: user.socialLinks,
       encryptionSalt: user.encryptionSalt, // Send back the salt for client-side encryption
       otpVerified: user.otpVerified,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       twoFactorEnabled: user.twoFactorEnabled,
+
     };
 
     return sendResponse(200, ResponseCodes.SUCCESS, 'Login successful.', {

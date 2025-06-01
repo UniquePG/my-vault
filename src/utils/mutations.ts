@@ -2,7 +2,7 @@ import axiosClient from "@/lib/axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { UpdateVaultItemType, VaultItemType } from "../../types/Types";
-import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, VaultItemInput } from "./interfaces";
+import { LoginCredentials, LoginResponse, SignupCredentials, SignupResponse, UpdateProfileResponse, VaultItemInput } from "./interfaces";
 import { setDataToLocalStorage } from "./localStorageServices";
 
 // Authentication Mutations
@@ -155,6 +155,29 @@ export const useUpdateMasterPasswordMutation = () => {
     onSuccess: () => {
       // Invalidate and refetch vault items after password update
       queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
+    },
+  });
+};
+
+export const useUpdateProfileMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (formData: FormData): Promise<UpdateProfileResponse> => {
+      const response = await axiosClient.put('/profile/update', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      if (response.data.code !== 1) {
+        throw new Error(response.data.message || 'Profile update failed');
+      }
+
+      return {...response.data.data};
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 };

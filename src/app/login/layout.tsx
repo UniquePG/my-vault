@@ -1,15 +1,21 @@
 import React, { ReactNode } from 'react';
-import AuthGuard from '@/utils/AuthGuard';
+import { Metadata } from 'next';
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
+export const metadata: Metadata = {
+  title: "Login | MyVault App",
+  description: "Secure login into your vault.",
+};
+
+
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   return (
-    <AuthGuard>
+    <>
       {children}
-    </AuthGuard>
+    </>
   );
 };
 

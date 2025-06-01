@@ -10,34 +10,16 @@ import UpdatePasswordDialog from "@/components/dashboard/UpdatePasswordDialog";
 import VaultItems from "@/components/dashboard/VaultItems";
 import { useVaultItems } from "@/hooks/useVaultItems";
 import { useApp } from "@/store/AppContext";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { VaultItemType } from "../../../types/Types";
-import { removeDataFromLocalStorage } from "@/utils/localStorageServices";
 
 export default function DashboardPage() {
   const [showAddPassword, setShowAddPassword] = useState(false);
-  const router = useRouter();
-  const { setUser, setIsAuthenticated } = useApp();
+  const { handleLogout, handleSettings, showSettings, setShowSettings } = useApp();
   const { data: vaultData, error } = useVaultItems();
     const [itemToEdit, setItemToEdit] = useState<VaultItemType | null>(null);
-  
 
-  const handleLogout = () => {
-    // Clear all user data
-    removeDataFromLocalStorage("token");
-    removeDataFromLocalStorage("user");
-    setUser(null);
-    setIsAuthenticated(false);
-    router.push("/login");
-  };
-
-  const [showSettings, setShowSettings] = useState(false);
-
-  const handleSettings = () => {
-    setShowSettings(true);
-  };
 
   const handleCopyText = async (text: string) => {
     try {

@@ -62,11 +62,9 @@ const VerifyOtp = () => {
           const userData = {
             ...data.user,
             encryptionKey,
-          };
-
-          setUser(userData);
-           setDataToLocalStorage('token', data.token);
-           setDataToLocalStorage('user', userData);
+          };          setUser(userData);
+          setDataToLocalStorage('token', data.token);
+          setDataToLocalStorage('user', userData);
           removeDataFromLocalStorage('otpData');
           router.replace('/dashboard');
         }

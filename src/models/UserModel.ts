@@ -10,6 +10,16 @@ export interface IUser extends Document {
   twoFactorSecret?: string;
   otpVerified?: boolean;
   otp?: string;
+  phoneNumber?: string;
+  dateOfBirth?: Date;
+  gender?: 'male' | 'female' | 'other';
+  profilePicture?: string;
+  location?: string;
+  bio?: string;
+  socialLinks?: {
+    instagram?: string;
+    linkedin?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -24,6 +34,16 @@ const UserSchema = new Schema<IUser>({
   twoFactorSecret: { type: String },
   otp: { type: String, required: true },
   otpVerified: { type: Boolean, default: false },
+  phoneNumber: { type: String },
+  dateOfBirth: { type: Date },
+  gender: { type: String, enum: ['male', 'female', 'other'] },
+  profilePicture: { type: String },
+  location: { type: String },
+  bio: { type: String },
+  socialLinks: {
+    instagram: { type: String },
+    linkedin: { type: String }
+  },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
