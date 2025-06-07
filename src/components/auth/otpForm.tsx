@@ -1,6 +1,5 @@
  
 'use client';
-
 import axiosClient from '@/lib/axios';
 import { BrowserCrypto } from '@/lib/browserCrypto';
 import { OtpData, useApp } from '@/store/AppContext';
@@ -62,7 +61,8 @@ const VerifyOtp = () => {
           const userData = {
             ...data.user,
             encryptionKey,
-          };          setUser(userData);
+          };          
+          setUser(userData);
           setDataToLocalStorage('token', data.token);
           setDataToLocalStorage('user', userData);
           removeDataFromLocalStorage('otpData');

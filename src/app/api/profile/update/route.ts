@@ -26,6 +26,7 @@ export async function PUT(request: NextRequest) {
     const gender = formData.get('gender') as string;
     const instagram = formData.get('instagram') as string;
     const linkedin = formData.get('linkedin') as string;
+    const location = formData.get('location') as string;
     const bio = formData.get('bio') as string;
     const profilePicture = formData.get('profilePicture') as File;
 
@@ -41,6 +42,7 @@ export async function PUT(request: NextRequest) {
       dateOfBirth?: Date;
       gender?: string;
       bio?: string;
+      location?: string;
       socialLinks?: {
         instagram?: string;
         linkedin?: string;
@@ -54,6 +56,7 @@ export async function PUT(request: NextRequest) {
       phoneNumber,
       dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
       gender,
+      location,
       bio,
       socialLinks: {
         instagram,

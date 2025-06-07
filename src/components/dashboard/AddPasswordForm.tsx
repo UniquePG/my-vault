@@ -102,7 +102,7 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
   return (
     <>
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto add_form_scrollbar_hide">
-        <div className="bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg relative max-h-[90vh] overflow-y-auto add_form_scrollbar_hide">
+        <div className="bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 rounded-xl shadow-2xl w-full max-w-lg relative max-h-[90vh] overflow-y-auto add_form_scrollbar_hide">
           {/* Close button */}
           <button
             onClick={onClose}

@@ -14,7 +14,7 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ onAddNewPassword, isAddPassShow = true }) => {
-  const { user, sidebarOpen, setSidebarOpen } = useApp();
+  const { user, sidebarOpen, setSidebarOpen,handleSettings, handleLogout} = useApp();
   const { canInstall, install } = usePWA();
 
   const router = useRouter();
@@ -30,21 +30,32 @@ const Header: React.FC<HeaderProps> = ({ onAddNewPassword, isAddPassShow = true 
       </button>
 
       {/* Brand */}
-      <div className="flex items-center flex-1">
-        <KeyRound className="h-6 w-6 text-indigo-500 mr-2" />
+      <div className="flex items-center flex-1 cursor-pointer" onClick={() => router.push('/')}>
+        <KeyRound className="h-6 w-6 text-indigo-500 mr-2 " />
         <span className="text-white text-lg font-semibold">My Vault</span>
       </div>
 
       {/* Actions */}
       <div className="flex items-center space-x-4">
         {canInstall && (
-          <button
-            onClick={install}
-            className="flex items-center px-3 py-1.5 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors"
-          >
-            <Download className="h-4 w-4 mr-1.5" />
-            Install App
-          </button>
+          <>
+            {/* Desktop: full button */}
+            <button
+              onClick={install}
+              className="hidden md:flex items-center px-3 py-1.5 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors"
+            >
+              <Download className="h-4 w-4 mr-1.5" />
+              Install App
+            </button>
+
+            {/* Mobile: icon-only button */}
+            <button
+              onClick={install}
+              className="flex md:hidden p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full transition-colors"
+            >
+              <Download className="h-5 w-5" />
+            </button>
+          </>
         )}
 
         {/* Add New Password Button - Hidden on mobile, shown as FAB instead */}
@@ -65,7 +76,7 @@ const Header: React.FC<HeaderProps> = ({ onAddNewPassword, isAddPassShow = true 
         </button> */}        {/* Profile Section */}
         <DropdownMenu>
           <DropdownMenuTrigger className="focus:outline-none">
-            <div className="hidden sm:flex items-center space-x-3 hover:opacity-80 transition-opacity">
+            <div className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
               <span className="text-sm text-white">
                 {user ? `${user.firstName} ${user.lastName}` : 'John Doe'}
               </span>
@@ -90,15 +101,12 @@ const Header: React.FC<HeaderProps> = ({ onAddNewPassword, isAddPassShow = true 
               <User className="mr-2 h-4 w-4" />
               <span>Profile</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push('/settings')} className="text-white hover:bg-gray-700 cursor-pointer">
+            <DropdownMenuItem onClick={handleSettings} className="text-white hover:bg-gray-700 cursor-pointer">
               <Settings className="mr-2 h-4 w-4" />
               <span>Settings</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-gray-700" />
-            <DropdownMenuItem onClick={() => {
-              // TODO: Implement logout
-              router.push('/login');
-            }} className="text-red-400 hover:bg-gray-700 hover:text-red-400 cursor-pointer">
+            <DropdownMenuItem onClick={() => { handleLogout() }} className="text-red-400 hover:bg-gray-700 hover:text-red-400 cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />
               <span>Logout</span>
             </DropdownMenuItem>

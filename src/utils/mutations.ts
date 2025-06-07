@@ -88,9 +88,12 @@ export const useToggleFavoriteMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, favorite }: { id: string; favorite: boolean }): Promise<VaultItemType> => {
-      const response = await axiosClient.put(`/vault/edit/${id}`, { favorite });
-      return response.data;
+    mutationFn: async ({ id, isFavourite }: { id: string; isFavourite: boolean }): Promise<VaultItemType> => {
+      const response = await axiosClient.put(`/vault/edit/`, { 
+        id, 
+        isFavourite: !isFavourite 
+      });
+      return response.data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vaultItems'] });
@@ -178,6 +181,16 @@ export const useUpdateProfileMutation = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+    },
+  });
+};
+
+// Profile Stats Mutation
+export const useUserStatsMutation = () => {
+  return useMutation({
+    mutationFn: async () => {
+      const response = await axiosClient.get('/profile/stats');
+      return response.data;
     },
   });
 };
