@@ -104,18 +104,20 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
     if (!pendingDecrypt) return;
 
     try {      // First, generate encryption key from master password
+
       const encryptionKey = await BrowserCrypto.generateEncryptionKey(
         masterPassword,
         user?.encryptionSalt || ""
       );
 
+      // console.log("deccckeyss ", pendingDecrypt.password, encryptionKey, user);
       const result = await BrowserCrypto.decryptData(
         pendingDecrypt.password,
         encryptionKey,
         user?.encryptionSalt || "",
       );
 
-      // // console.log("resulttt", result);
+      // console.log("resulttt", result);
       
 
       if (result.success && result.decryptedPassword) {

@@ -73,7 +73,7 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
         );
 
         const payload = {
-          name: values.name,
+          title: values.name,
           emailOrUsername: values.emailOrUsername,
           password: encryptedPassword,
           url: values.url,

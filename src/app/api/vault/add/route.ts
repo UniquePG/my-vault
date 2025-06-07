@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { 
-      name, 
+      title, 
       emailOrUsername, 
       password, // This should be already encrypted on the client side
       url, 
@@ -25,14 +25,14 @@ export async function POST(req: NextRequest) {
 
 
     // Validate the request
-    if (!name || !emailOrUsername || !password || !password.data || !password.iv) {
+    if (!title || !emailOrUsername || !password || !password.data || !password.iv) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required fields");
     }
 
     // Create new vault item with encrypted password
     const data = {
       userId: user._id,
-      title: name,
+      title: title,
       username: emailOrUsername,
       password, // Store the encrypted password object {data, iv}
       url,

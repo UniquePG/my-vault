@@ -59,7 +59,7 @@ export interface VerifyOtpResponse {
 
 //--------------------------------------Vault Items--------------------------------------
 export interface VaultItemInput {
-  name: string;
+  title: string;
   emailOrUsername: string;
   password: EncryptedData | string;
   url?: string;

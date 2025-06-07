@@ -116,12 +116,12 @@ export default function RegisterForm() {
 
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 p-4 mt-11">
         <div className="w-full max-w-md">
           {/* Progress indicator */}
           <div className="flex items-center justify-between mb-8">
             {[0, 1, 2].map((step) => (
-              <div key={step} className="flex flex-col items-center">
+              <div key={step} className="flex flex-col items-center mr-2">
                 <div 
                   className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
                     currentStep === step
