@@ -159,7 +159,7 @@ export const OtpInput = ({
           ref={(el) => {
             inputRefs.current[index] = el;
           }}
-          className="w-12 h-14 text-center text-xl font-semibold border-2 rounded-md focus:border-blue-500 focus:outline-none"
+          className="w-12 h-14 text-center text-xl font-semibold border-2 text-white rounded-md focus:border-blue-500 focus:outline-none"
           initial={{ opacity: 0, y: 20 }}
           animate={{ 
             opacity: 1, 

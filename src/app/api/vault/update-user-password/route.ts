@@ -1,4 +1,4 @@
-import { verifyMasterPassword } from "@/lib/auth";
+import { hashMasterPassword, verifyMasterPassword } from "@/lib/auth";
 import { getUserByIdWithPass, verifyUserToken } from "@/lib/helper";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
@@ -22,6 +22,8 @@ export async function POST(req: NextRequest) {
       reEncryptedItems 
     } = await req.json();
 
+    console.log("bodydataa ",oldPassword, newPassword, newEncryptionSalt, reEncryptedItems);
+
     if (!oldPassword || !newPassword || !newEncryptionSalt || !reEncryptedItems) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required data");
     }
@@ -38,6 +40,9 @@ export async function POST(req: NextRequest) {
       return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Current password is incorrect");
     }
 
+    // hash the new password
+    const hashedPassword = await hashMasterPassword(newPassword);
+
     // Start a session for the transaction
     const session = await User.startSession();
     try {
@@ -47,7 +52,7 @@ export async function POST(req: NextRequest) {
           user._id,
           {
             $set: {
-              password: newPassword,
+              password: hashedPassword,
               encryptionSalt: newEncryptionSalt
             }
           },

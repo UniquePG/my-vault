@@ -80,13 +80,12 @@ export function useVaultItems() {
 
   return useQuery<VaultResponse>({
     queryKey: ['vaultItems', currentView, searchQuery],
-    queryFn: async () => {
-      const response = await axiosClient.post('/vault/list', {
+    queryFn: async () => {      const response = await axiosClient.post('/vault/list', {
         page: 1,
         limit: 50,
-        // category: currentView === 'all' || currentView === 'isFavourites' ? undefined : currentView,
-        // isisFavourite: currentView === 'isFavourites' ? true : undefined,
-        // search: searchQuery || undefined,
+        category: currentView === 'all' || currentView === 'favorites' ? undefined : currentView,
+        isFavourite: currentView === 'favorites' ? true : undefined,
+        search: searchQuery || undefined,
       });
       return response.data.data || vaultItems;
     },

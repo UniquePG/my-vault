@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useToast } from "@/hooks/useToast";
 import { useApp } from "@/store/AppContext";
-import { useUpdateProfileMutation } from "@/utils/mutations";
+import { useUpdateProfileMutation, useUserStatsMutation } from "@/utils/mutations";
 import { useFormik } from "formik";
 import {
   ArrowLeft,
@@ -14,11 +15,9 @@ import {
   Mail,
   MapPin,
   Phone,
-  Plus,
   Save,
-  Trash2,
   User,
-  X,
+  X
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -26,8 +25,9 @@ import * as Yup from "yup";
 // import { User } from '../../../types/Types';
 import Header from "@/components/dashboard/Header";
 import Sidebar from "@/components/dashboard/Sidebar";
-import { useRouter } from "next/navigation";
 import UpdateProfileLoader from "@/components/loaders/UpdateProfileLoader";
+import { useRouter } from "next/navigation";
+import UpdatePasswordDialog from "@/components/dashboard/UpdatePasswordDialog";
 
 interface ProfileFormData {
   firstName: string;
@@ -83,13 +83,18 @@ const validationSchema = Yup.object({
 // };
 
 export default function ProfilePage() {
-  const { user, updateUser, handleLogout, handleSettings } = useApp();
+  const { user, updateUser, handleLogout, handleSettings, setShowSettings, showSettings } = useApp();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [previewImage, setPreviewImage] = useState<string>("");
-  const [showNewLinkForm, setShowNewLinkForm] = useState(false);
+  const [showNewLinkForm, setShowNewLinkForm] = useState(false);  
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [tempSocialLinks, setTempSocialLinks] = useState<SocialLink[]>([]);
+  const [stats, setStats] = useState({
+    totalVaultItems: 0,
+    securityScore: 0,
+    accountAge: { value: 0, unit: "" }
+  });
   const [newLink, setNewLink] = useState({
     platform: "",
     username: "",
@@ -97,12 +102,12 @@ export default function ProfilePage() {
   });
 
   const updateProfileMutation = useUpdateProfileMutation();
+  const userStatsMutation = useUserStatsMutation();
 
   const router = useRouter();
   const userData = user;
 
   console.log("userData", userData);
-  
 
   const formik = useFormik<ProfileFormData>({
     initialValues: {
@@ -227,6 +232,27 @@ export default function ProfilePage() {
       setTempSocialLinks(links);
     }
   }, [user]);
+
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const statsData = await userStatsMutation.mutateAsync();
+        console.log("statsData", statsData);
+        
+        setStats(statsData);
+      } catch (error) {
+        console.error("Error fetching stats:", error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch user stats",
+          variant: "destructive",
+        });
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -365,222 +391,283 @@ export default function ProfilePage() {
             </div>
 
             <div className="max-w-6xl mx-auto px-4 py-4 space-y-8">
-            {/* Profile Header */}
-            <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
-            <div className="flex flex-col md:flex-row items-center md:items-start space-y-6 md:space-y-0 md:space-x-8">
-                {/* Profile Picture */}
-                <div className="relative group">
-                <div className="w-32 h-32 rounded-full overflow-hidden bg-gradient-to-r from-purple-500 to-pink-500 p-1">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-gray-800 flex items-center justify-center">
-                    {(isEditing ? previewImage : (typeof user === "string" ? JSON.parse(user)?.profilePicture : user?.profilePicture)) ? (
-                        <Image
-                        src={
-                            previewImage ||
-                            (typeof user === "string"
+              {/* Profile Header */}
+              <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
+                <div className="flex flex-col md:flex-row items-center md:items-start space-y-6 md:space-y-0 md:space-x-8">
+                  {/* Profile Picture */}
+                  <div className="relative group">
+                    <div className="w-32 h-32 rounded-full overflow-hidden bg-gradient-to-r from-purple-500 to-pink-500 p-1">
+                      <div className="w-full h-full rounded-full overflow-hidden bg-gray-800 flex items-center justify-center">
+                        {(
+                          isEditing
+                            ? previewImage
+                            : typeof user === "string"
                             ? JSON.parse(user)?.profilePicture
-                            : user?.profilePicture) ||
-                            ""
-                        }
-                        width={128}
-                        height={128}
-                        alt="user img"
-                        className="w-full h-full object-cover"
-                        />
-                    ) : (
-                        <span className="text-4xl font-bold text-white">
-                        {getInitials()}
-                        </span>
-                    )}
+                            : user?.profilePicture
+                        ) ? (
+                          <Image
+                            src={
+                              previewImage ||
+                              (typeof user === "string"
+                                ? JSON.parse(user)?.profilePicture
+                                : user?.profilePicture) ||
+                              ""
+                            }
+                            width={128}
+                            height={128}
+                            alt="user img"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-4xl font-bold text-white">
+                            {getInitials()}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                </div>
 
-                {isEditing && (
-                    <label className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                    <Camera className="w-8 h-8 text-white" />
-                    <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageChange}
-                        className="hidden"
-                    />
-                    </label>
-                )}
-                </div>
+                    {isEditing && (
+                      <label className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                        <Camera className="w-8 h-8 text-white" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
 
-                {/* Basic Info */}
-                <div className="flex-1 text-center md:text-left space-y-4">
-                <div>
-                    {isEditing ? (
-                    <div className="space-y-3">
-                        <div className="flex flex-col sm:flex-row gap-3">
-                        <input
-                            type="text"
-                            value={formik.values.firstName}
+                  {/* Basic Info */}
+                  <div className="flex-1 text-center md:text-left space-y-4">
+                    <div>
+                      {isEditing ? (
+                        <div className="space-y-3">
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <input
+                              type="text"
+                              value={formik.values.firstName}
+                              onChange={formik.handleChange}
+                              name="firstName"
+                              className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                              placeholder="First Name"
+                            />
+                            <input
+                              type="text"
+                              value={formik.values.lastName}
+                              onChange={formik.handleChange}
+                              name="lastName"
+                              className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                              placeholder="Last Name"
+                            />
+                          </div>
+                          <textarea
+                            value={formik.values.bio}
                             onChange={formik.handleChange}
-                            name="firstName"
-                            className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                            placeholder="First Name"
-                        />
-                        <input
-                            type="text"
-                            value={formik.values.lastName}
-                            onChange={formik.handleChange}
-                            name="lastName"
-                            className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                            placeholder="Last Name"
-                        />
+                            name="bio"
+                            className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors resize-none"
+                            placeholder="Tell us about yourself..."
+                            rows={3}
+                          />
                         </div>
-                        <textarea
-                        value={formik.values.bio}
-                        onChange={formik.handleChange}
-                        name="bio"
-                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors resize-none"
-                        placeholder="Tell us about yourself..."
-                        rows={3}
-                        />
+                      ) : (
+                        <>
+                          <h2 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                            {user?.firstName} {user?.lastName}
+                          </h2>
+                          <p className="text-gray-300 mt-2 leading-relaxed">
+                            {user?.bio || "No bio provided"}
+                          </p>
+                        </>
+                      )}
                     </div>
+
+                    {/* Quick Stats */}
+                    {/* userStatsMutation?.isPending */}
+<div className="flex justify-center md:justify-start space-x-6 text-sm">
+  {/* Passwords */}
+  <div className="text-center">
+    <div className="h-7 w-10 mx-auto mb-1">
+      {userStatsMutation?.isPending ? (
+        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+      ) : (
+        <div className="text-2xl font-bold text-purple-400">
+          {stats.totalVaultItems}
+        </div>
+      )}
+    </div>
+    <div className="text-gray-400">Passwords</div>
+  </div>
+
+  {/* Security Score */}
+  <div className="text-center">
+    <div className="h-7 w-12 mx-auto mb-1">
+      {userStatsMutation?.isPending ? (
+        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+      ) : (
+        <div className="text-2xl font-bold text-green-400">
+          {stats.securityScore}%
+        </div>
+      )}
+    </div>
+    <div className="text-gray-400">Security Score</div>
+  </div>
+
+  {/* MyVault User */}
+  <div className="text-center">
+    <div className="h-7 w-14 mx-auto mb-1">
+      {userStatsMutation?.isPending ? (
+        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+      ) : (
+        <div className="text-2xl font-bold text-blue-400">
+          {stats.accountAge.value}
+          {stats.accountAge.unit}
+        </div>
+      )}
+    </div>
+    <div className="text-gray-400">MyVault User</div>
+  </div>
+</div>
+
+                  </div>
+                </div>
+              </div>
+
+              {/* Personal Information */}
+              <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8 mt-6">
+                <div className="flex items-center space-x-3 mb-6">
+                  <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-2xl font-bold">Personal Information</h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm text-gray-400">
+                      Email Address
+                    </label>
+                    {isEditing ? (
+                      <input
+                        type="email"
+                        defaultValue={formik.values.email}
+                        //   onChange={formik.handleChange}
+                        name="email"
+                        readOnly={true}
+                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                      />
                     ) : (
-                    <>
-                        <h2 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                        {user?.firstName} {user?.lastName}
-                        </h2>
-                        <p className="text-gray-300 mt-2 leading-relaxed">
-                        {user?.bio || "No bio provided"}
-                        </p>
-                    </>
+                      <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
+                        <Mail className="w-5 h-5 text-gray-400" />
+                        <span>{user?.email || "Not specified"}</span>
+                      </div>
                     )}
-                </div>
+                  </div>
 
-                {/* Quick Stats */}
-                <div className="flex justify-center md:justify-start space-x-6 text-sm">
-                    <div className="text-center">
-                    <div className="text-2xl font-bold text-purple-400">127</div>
-                    <div className="text-gray-400">Passwords</div>
-                    </div>
-                    <div className="text-center">
-                    <div className="text-2xl font-bold text-green-400">98%</div>
-                    <div className="text-gray-400">Security Score</div>
-                    </div>
-                    <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-400">2.5Y</div>
-                    <div className="text-gray-400">MyVault User</div>
-                    </div>
-                </div>
-                </div>
-            </div>
-            </div>
+                  <div className="space-y-2">
+                    <label className="text-sm text-gray-400">
+                      Phone Number
+                    </label>
+                    {isEditing ? (
+                      <input
+                        type="tel"
+                        value={formik.values.phoneNumber}
+                        onChange={formik.handleChange}
+                        name="phoneNumber"
+                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                      />
+                    ) : (
+                      <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
+                        <Phone className="w-5 h-5 text-gray-400" />
+                        <span>{user?.phoneNumber || "Not specified"}</span>
+                      </div>
+                    )}
+                  </div>
 
-            {/* Personal Information */}
-            <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8 mt-6">
-            <div className="flex items-center space-x-3 mb-6">
-                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
-                <User className="w-5 h-5" />
-                </div>
-                <h3 className="text-2xl font-bold">Personal Information</h3>
-            </div>
+                  <div className="space-y-2">
+                    <label className="text-sm text-gray-400">
+                      Date of Birth
+                    </label>
+                    {isEditing ? (
+                      <input
+                        type="date"
+                        value={formik.values.dateOfBirth}
+                        onChange={formik.handleChange}
+                        name="dateOfBirth"
+                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                      />
+                    ) : (
+                      <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
+                        <Calendar className="w-5 h-5 text-gray-400" />
+                        <span>
+                          {formatDate(user?.dateOfBirth) || "Not specified"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                <label className="text-sm text-gray-400">Email Address</label>
-                {isEditing ? (
-                    <input
-                    type="email"
-                    defaultValue={formik.values.email}
-                    //   onChange={formik.handleChange}
-                    name="email"
-                    readOnly={true}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                    />
-                ) : (
-                    <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <span>{user?.email || "Not specified"}</span>
-                    </div>
-                )}
-                </div>
+                  <div className="space-y-2">
+                    <label className="text-sm text-gray-400">Gender</label>
+                    {isEditing ? (
+                      <select
+                        value={formik.values.gender}
+                        onChange={formik.handleChange}
+                        name="gender"
+                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                      >
+                        <option value="" className="bg-gray-800">
+                          Select
+                        </option>
+                        <option value="male" className="bg-gray-800">
+                          Male
+                        </option>
+                        <option value="female" className="bg-gray-800">
+                          Female
+                        </option>
+                        <option value="other" className="bg-gray-800">
+                          Other
+                        </option>
+                        <option
+                          value="prefer-not-to-say"
+                          className="bg-gray-800"
+                        >
+                          Prefer not to say
+                        </option>
+                      </select>
+                    ) : (
+                      <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
+                        <User className="w-5 h-5 text-gray-400" />
+                        <span className="capitalize">
+                          {user?.gender?.replace("-", " ") || "Not specified"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-                <div className="space-y-2">
-                <label className="text-sm text-gray-400">Phone Number</label>
-                {isEditing ? (
-                    <input
-                    type="tel"
-                    value={formik.values.phoneNumber}
-                    onChange={formik.handleChange}
-                    name="phoneNumber"
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                    />
-                ) : (
-                    <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <span>{user?.phoneNumber || "Not specified"}</span>
-                    </div>
-                )}
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-sm text-gray-400">Location</label>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={formik.values.location}
+                        onChange={formik.handleChange}
+                        name="location"
+                        className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
+                        placeholder="City, State, Country"
+                      />
+                    ) : (
+                      <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
+                        <MapPin className="w-5 h-5 text-gray-400" />
+                        <span>{user?.location || "Not specified"}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-
-                <div className="space-y-2">
-                <label className="text-sm text-gray-400">Date of Birth</label>
-                {isEditing ? (
-                    <input
-                    type="date"
-                    value={formik.values.dateOfBirth}
-                    onChange={formik.handleChange}
-                    name="dateOfBirth"
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                    />
-                ) : (
-                    <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
-                    <Calendar className="w-5 h-5 text-gray-400" />
-                    <span>{formatDate(user?.dateOfBirth) || "Not specified"}</span>
-                    </div>
-                )}
-                </div>
-
-                <div className="space-y-2">
-                <label className="text-sm text-gray-400">Gender</label>
-                {isEditing ? (
-                    <select
-                    value={formik.values.gender}
-                    onChange={formik.handleChange}
-                    name="gender"
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
-                    >
-                    <option value="" className="bg-gray-800">Select</option>
-                    <option value="male" className="bg-gray-800">Male</option>
-                    <option value="female" className="bg-gray-800">Female</option>
-                    <option value="other" className="bg-gray-800">Other</option>
-                    <option value="prefer-not-to-say" className="bg-gray-800">Prefer not to say</option>
-                    </select>
-                ) : (
-                    <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
-                    <User className="w-5 h-5 text-gray-400" />
-                    <span className="capitalize">{user?.gender?.replace('-', ' ') || "Not specified"}</span>
-                    </div>
-                )}
-                </div>
-
-                <div className="space-y-2 md:col-span-2">
-                <label className="text-sm text-gray-400">Location</label>
-                {isEditing ? (
-                    <input
-                    type="text"
-                    value={formik.values.location}
-                    onChange={formik.handleChange}
-                    name="location"
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 transition-colors"
-                    placeholder="City, State, Country"
-                    />
-                ) : (
-                    <div className="flex items-center space-x-3 bg-white/5 rounded-lg px-4 py-3">
-                    <MapPin className="w-5 h-5 text-gray-400" />
-                    <span>{user?.location || "Not specified"}</span>
-                    </div>
-                )}
-                </div>
-            </div>
-            </div>
+              </div>
 
               {/* Social Links */}
-              <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
+              {/* <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold">Social Links</h2>
                   {isEditing && (
@@ -600,21 +687,20 @@ export default function ProfilePage() {
                         <label className="text-sm font-medium text-gray-300">
                           Platform
                         </label>
-                        <select
-                          value={newLink.platform}
-                          onChange={(e) =>
-                            setNewLink({ ...newLink, platform: e.target.value })
-                          }
-                          className="mt-1 block w-full bg-transparent border-b border-gray-700 focus:border-purple-500 focus:ring-0 text-white"
-                        >
-                          <option value="">Select a platform</option>
-                          {socialPlatforms.map((platform) => (
-                            <option key={platform.name} value={platform.name}>
-                              {platform.name.charAt(0).toUpperCase() +
-                                platform.name.slice(1)}
-                            </option>
-                          ))}
-                        </select>
+                      <select
+                        value={newLink.platform}
+                        onChange={(e) =>
+                          setNewLink({ ...newLink, platform: e.target.value })
+                        }
+                        className="mt-1 block w-full bg-transparent border-b border-gray-700 focus:border-purple-500 focus:ring-0 text-white"
+                      >
+                        <option className="text-black" value="">Select a platform</option>
+                        {socialPlatforms.map((platform) => (
+                          <option key={platform.name} value={platform.name} className="text-black">
+                            {platform.name.charAt(0).toUpperCase() + platform.name.slice(1)}
+                          </option>
+                        ))}
+                      </select>
                       </div>
                       <div>
                         <label className="text-sm font-medium text-gray-300">
@@ -694,45 +780,46 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 )}
-              </div>
+              </div> */}
 
               {/* Account Settings */}
-              {
-                !isEditing &&  
+              {!isEditing && (
                 <div className="bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
-                    <h2 className="text-lg font-bold mb-4">Account Settings</h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <h2 className="text-lg font-bold mb-4">Account Settings</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="text-sm font-medium text-gray-300">
+                      <label className="text-sm font-medium text-gray-300">
                         Email
-                        </label>
-                        <p className="mt-1 text-lg font-semibold">{user?.email}</p>
+                      </label>
+                      <p className="mt-1 text-lg font-semibold">
+                        {user?.email}
+                      </p>
                     </div>
                     <div>
-                        <label className="text-sm font-medium text-gray-300">
+                      <label className="text-sm font-medium text-gray-300">
                         Joined Date
-                        </label>
-                        <p className="mt-1 text-lg font-semibold">
+                      </label>
+                      <p className="mt-1 text-lg font-semibold">
                         {formatDate(user?.createdAt)}
-                        </p>
+                      </p>
                     </div>
                     <div className="sm:col-span-2">
-                        <label className="text-sm font-medium text-gray-300">
+                      <label className="text-sm font-medium text-gray-300">
                         Password
-                        </label>
-                        <div className="flex items-center justify-between bg-black/20 p-4 rounded-lg">
+                      </label>
+                      <div className="flex items-center justify-between bg-black/20 p-4 rounded-lg">
                         <p className="text-sm text-gray-400">********</p>
-                        <button className="text-purple-400 hover:underline">
-                            Change Password
+                        <button className="text-purple-400 hover:underline" onClick={handleSettings}>
+                          Change Password
                         </button>
-                        </div>
+                      </div>
                     </div>
-                    </div>
+                  </div>
                 </div>
-              }
+              )}
 
-            {/* Delete Account */}
-            {
+              {/* Delete Account */}
+              {/* {
                 !isEditing && 
 
               <div className="bg-red-900/50 backdrop-blur-xl rounded-2xl border border-white/10 p-8">
@@ -745,13 +832,17 @@ export default function ProfilePage() {
                   Delete Account
                 </button>
               </div>
-            }
-
+            } */}
             </div>
           </main>
         </div>
       </div>
       {updateProfileMutation.isPending && <UpdateProfileLoader />}
+            <UpdatePasswordDialog
+              isOpen={showSettings}
+              onClose={() => setShowSettings(false)}
+            />
+
     </>
   );
 }

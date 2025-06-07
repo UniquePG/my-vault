@@ -6,7 +6,7 @@
 import { Shimmer } from "@/components/ui/shimmer";
 import { BrowserCrypto, EncryptedData } from "@/lib/browserCrypto";
 import { AppContext, useApp } from "@/store/AppContext";
-import { useDeleteVaultItemMutation } from "@/utils/mutations";
+import { useDeleteVaultItemMutation, useToggleFavoriteMutation } from "@/utils/mutations";
 import { formatDistance } from "date-fns";
 import { Copy, Eye, EyeOff, Link, Pencil, Star, Trash2 } from "lucide-react";
 import React, { useContext, useEffect, useMemo, useState } from "react";
@@ -41,9 +41,8 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
   const [isLoading, setIsLoading] = useState(true);
 
   const deleteVaultItemMutation = useDeleteVaultItemMutation();
-   const { user } = useContext(AppContext);
-
-   // console.log("userrr", user);
+  const toggleFavoriteMutation = useToggleFavoriteMutation();
+  const { user } = useContext(AppContext);
 
   // Simulate loading state for demonstration
   useEffect(() => {
@@ -155,6 +154,19 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
     }
   };
 
+  const handleToggleFavorite = async (item: VaultItemType) => {
+    try {
+      await toggleFavoriteMutation.mutateAsync({ 
+        id: item._id, 
+        isFavourite: item.isFavourite 
+      });
+      toast.success(item.isFavourite ? 'Removed from favorites' : 'Added to favorites');
+    } catch (e) {
+      console.log("err", e);
+      toast.error('Failed to update favorite status');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
@@ -218,9 +230,20 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                       <h3 className="text-lg font-medium text-white truncate group-hover:text-indigo-400 transition-colors">
                         {item.title}
                       </h3>
-                      {item.isFavourite && (
-                        <Star className="w-4 h-4 text-yellow-400 flex-shrink-0 animate-pulse" />
-                      )}
+                      {/* Favorite Button */}
+                      <button
+                        onClick={() => handleToggleFavorite(item)}
+                        className="group-hover:opacity-100 transition-opacity"
+                        title={item.isFavourite ? "Remove from favorites" : "Add to favorites"}
+                      >
+                        <Star 
+                          className={`w-4 h-4 ${
+                            item.isFavourite 
+                              ? "text-yellow-400 fill-yellow-400" 
+                              : "text-gray-400 hover:text-yellow-400"
+                          }`} 
+                        />
+                      </button>
                     </div>
                     <p className="text-sm text-gray-400 truncate mt-0.5">
                       {item.category}
