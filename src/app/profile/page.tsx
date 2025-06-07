@@ -107,7 +107,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const userData = user;
 
-  console.log("userData", userData);
+  // console.log("userData", userData);
 
   const formik = useFormik<ProfileFormData>({
     initialValues: {
@@ -162,7 +162,7 @@ export default function ProfilePage() {
         });
 
         const result = await updateProfileMutation.mutateAsync(formData);
-        console.log("resultt", result);
+        // console.log("resultt", result);
 
         if (result?.user) {
           const validatedUser = {
@@ -190,7 +190,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      console.log("userDAta", user);
+      // console.log("userDAta", user);
       formik.setValues(
         {
           firstName: userData?.firstName || "",
@@ -238,7 +238,7 @@ export default function ProfilePage() {
     const fetchStats = async () => {
       try {
         const statsData = await userStatsMutation.mutateAsync();
-        console.log("statsData", statsData);
+        // console.log("statsData", statsData);
         
         setStats(statsData);
       } catch (error) {
