@@ -22,7 +22,7 @@ export const useUpdateMasterPassword = () => {
       // Get all vault items that need re-encryption
       const vaultItems: VaultItemType[] = data?.items || [];
 
-      console.log("vaultItems_passwordUpdating", vaultItems);
+      // console.log("vaultItems_passwordUpdating", vaultItems);
       
       // Re-encrypt all vault items with the new encryption key
       const reEncryptedItems = await Promise.all(
@@ -45,7 +45,7 @@ export const useUpdateMasterPassword = () => {
         })
       );
 
-      console.log("reEncryptedItems", reEncryptedItems);
+      // console.log("reEncryptedItems", reEncryptedItems);
 
       // Send the update to the server
       const response = await axiosClient.post('/vault/update-user-password', {
