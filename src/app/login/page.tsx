@@ -1,5 +1,6 @@
 "use client";
 import LoginForm from "@/components/auth/loginForm";
+import HomeHeader from "@/components/Homepage/HomeHeader";
 import { getDataFromLocalStorage } from "@/utils/localStorageServices";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -24,7 +25,9 @@ export default function LoginPage() {
     }
   }, [router]);
   return (
-    <div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white overflow-hidden">
+      {/* Mobile Navigation */}
+      <HomeHeader />
       <LoginForm />
     </div>
   );
