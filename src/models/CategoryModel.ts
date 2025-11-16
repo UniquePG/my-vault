@@ -7,6 +7,7 @@ export interface ICategory extends Document {
   icon?: string; // Optional: for UI (e.g., 🏦 for bank, 📧 for email)
   createdAt: Date;
   updatedAt: Date;
+  status: number;
 }
 
 const CategorySchema = new Schema<ICategory>(
@@ -25,6 +26,11 @@ const CategorySchema = new Schema<ICategory>(
       type: String,
       trim: true,
     },
+    status: {
+      type: Number,
+      default: 1,
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -32,7 +38,7 @@ const CategorySchema = new Schema<ICategory>(
 );
 
 // Prevent duplicate category names per user
-CategorySchema.index({ userId: 1, name: 1 }, { unique: true });
+CategorySchema.index({ userId: 1, categoryName: 1 }, { unique: true });
 
 const Category =
   mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema);

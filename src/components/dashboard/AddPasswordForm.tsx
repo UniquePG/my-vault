@@ -18,24 +18,13 @@ interface AddPasswordFormProps {
   itemToEdit?: VaultItemType;
 }
 
-const categories = [
-  { id: "email", label: "Email" },
-  { id: "financial", label: "Financial" },
-  { id: "social", label: "Social" },
-  { id: "developer", label: "Developer" },
-  { id: "entertainment", label: "Entertainment" },
-];
 
 const validationSchema = Yup.object({
   name: Yup.string().required("Title is required"),
   emailOrUsername: Yup.string().required("Username is required"),
   password: Yup.string().required("Password is required"),
   url: Yup.string().url("Please enter a valid URL").nullable(),
-  category: Yup.string()
-    .oneOf(
-      categories.map((cat) => cat.id),
-      "Please select a valid category"
-    ),
+  category: Yup.string().required("Category is required"),
   notes: Yup.string(),
 });
 
@@ -45,7 +34,7 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
   const updateVaultItemMutation = useUpdateVaultItemMutation();
   const router = useRouter();
   const isEditMode = !!itemToEdit;
-  const { user } = useContext(AppContext);
+  const { user, categories } = useContext(AppContext);
 
   // console.log("user", user);
 
@@ -55,7 +44,7 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
       emailOrUsername: itemToEdit?.username || "",
       password: "",
       url: itemToEdit?.url || "",
-      category: itemToEdit?.category || "none",
+      category: itemToEdit?.category || "",
       notes: itemToEdit?.notes || "",
     },
     validationSchema,
@@ -161,8 +150,8 @@ const AddPasswordForm: React.FC<AddPasswordFormProps> = ({ onClose, itemToEdit }
                 >
                   <option value="">Select a category</option>
                   {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.label}
+                      <option key={category.id.toString()} value={category.id.toString()}>
+                      {category.categoryName}
                     </option>
                   ))}
                 </select>

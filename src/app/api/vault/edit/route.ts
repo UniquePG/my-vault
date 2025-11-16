@@ -1,6 +1,7 @@
 import { verifyUserToken } from '@/lib/helper';
 import { connectDB } from '@/lib/mongoDb';
 import { sendResponse } from '@/lib/response';
+import Category from '@/models/CategoryModel';
 import VaultItem from '@/models/VaultItemModel';
 import { ResponseCodes } from '@/utils/Constants';
 import { NextRequest } from 'next/server';
@@ -20,12 +21,20 @@ export async function PUT(req: NextRequest) {
       password, // This should be already encrypted on the client side
       url, 
       notes, 
-      category, 
+      category , 
       isFavourite 
     } = await req.json();
 
     if (!id) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Vault Item ID is required');
+    }
+    
+    const categoryExists = await Category.findOne({
+      _id: category,
+      userId: user._id
+    });
+    if (category && !categoryExists) {
+      return sendResponse(400, ResponseCodes.NOT_FOUND, "Category not found");
     }
 
     // Find and verify ownership of the vault item
@@ -50,7 +59,7 @@ export async function PUT(req: NextRequest) {
     }
     if (url !== undefined) vaultItem.url = url;
     if (notes !== undefined) vaultItem.notes = notes;
-    if (category !== undefined) vaultItem.category = category;
+    if (category !== undefined) vaultItem.category = categoryExists._id;
     if (isFavourite !== undefined) vaultItem.isFavourite = isFavourite;
 
     vaultItem.updatedAt = new Date();
@@ -63,7 +72,8 @@ export async function PUT(req: NextRequest) {
       password: savedItem.password, // Return the encrypted password object
       url: savedItem.url,
       notes: savedItem.notes,
-      category: savedItem.category,
+      category: category ? categoryExists._id : null,
+      categoryName: category ? categoryExists.categoryName : null,
       isFavourite: savedItem.isFavourite,
       createdAt: savedItem.createdAt,
       updatedAt: savedItem.updatedAt
