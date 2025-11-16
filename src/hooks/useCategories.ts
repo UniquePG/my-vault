@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import axiosClient from '@/lib/axios';
 import { useApp } from '@/store/AppContext';
 import { useMutation } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 import { toast } from 'react-hot-toast';
 
 interface CreateCategoryInput {
@@ -26,7 +28,8 @@ export const useCreateCategoryMutation = () => {
       // Refresh categories list
       fetchCategories();
     },
-    onError: (error ) => {
+    onError: (error: AxiosError<any> ) =>{ 
+      // add the correct tpye of this error varibale
       toast.error(error?.response?.data?.message || error?.message || 'Failed to create category');
     },
   });
