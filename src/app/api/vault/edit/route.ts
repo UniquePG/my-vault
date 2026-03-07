@@ -1,58 +1,85 @@
+import { verifyUserToken } from '@/lib/helper';
 import { connectDB } from '@/lib/mongoDb';
-import { getUserFromToken } from '@/lib/auth';
 import { sendResponse } from '@/lib/response';
+import Category from '@/models/CategoryModel';
+import VaultItem from '@/models/VaultItemModel';
+import { ResponseCodes } from '@/utils/Constants';
 import { NextRequest } from 'next/server';
-import {  encryptPassword } from '@/lib/encryption';  // Assuming encryption function is here
-import {  getUserByIdWithPass, getUserVaultItemById } from '@/lib/helper';
 
 export async function PUT(req: NextRequest) {
   try {
     await connectDB();
-
-    const token = req.headers.get('authorization')?.split(' ')[1];
-    if (!token) {
-      return sendResponse(401, 'Unauthorized');
-    }
-
-    const user = await getUserFromToken(token);
+    const user = await verifyUserToken(req);
     if (!user) {
-      return sendResponse(401, 'Invalid Token');
+      return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Not authenticated");
     }
 
-    // Extracting the body for editing
-    const { id, title, emailOrUsername, password, description } = await req.json();
+    const { 
+      id, 
+      title, 
+      username, 
+      password, // This should be already encrypted on the client side
+      url, 
+      notes, 
+      category , 
+      isFavourite 
+    } = await req.json();
 
-    if (!id || !title || !emailOrUsername) {
-      return sendResponse(400, 'ID, Name, and Email/Username are required');
+    if (!id) {
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Vault Item ID is required');
+    }
+    
+    const categoryExists = await Category.findOne({
+      _id: category,
+      userId: user._id
+    });
+    if (category && !categoryExists) {
+      return sendResponse(400, ResponseCodes.NOT_FOUND, "Category not found");
     }
 
-    // Check if the vault item exists and belongs to the user
-    const vaultItem = await getUserVaultItemById(id, user._id);
+    // Find and verify ownership of the vault item
+    const vaultItem = await VaultItem.findOne({
+      _id: id,
+      userId: user._id
+    });
 
     if (!vaultItem) {
-      return sendResponse(404, 'Vault Item Not Found');
+      return sendResponse(404, ResponseCodes.NOT_FOUND, 'Vault Item Not Found');
     }
 
-    // Get the user details by id
-    const userDetails = await getUserByIdWithPass(user._id);
-
-    let encryptedPassword = vaultItem.password;
-    // Encrypt password if provided
-    if (password) {
-      encryptedPassword = await encryptPassword(password, userDetails?.password || '');
+    // Update only the provided fields
+    if (title !== undefined) vaultItem.title = title;
+    if (username !== undefined) vaultItem.username = username;
+    if (password !== undefined) {
+      // Validate the encrypted password structure
+      if (!password.data || !password.iv) {
+        return sendResponse(400, ResponseCodes.VALIDATION_ERROR, 'Invalid password format');
+      }
+      vaultItem.password = password;
     }
+    if (url !== undefined) vaultItem.url = url;
+    if (notes !== undefined) vaultItem.notes = notes;
+    if (category !== undefined) vaultItem.category = categoryExists._id;
+    if (isFavourite !== undefined) vaultItem.isFavourite = isFavourite;
 
-    // Update vault item
-    vaultItem.title = title;
-    vaultItem.username = emailOrUsername;
-    vaultItem.password = encryptedPassword;
-    vaultItem.description = description || vaultItem.description;
+    vaultItem.updatedAt = new Date();
+    const savedItem = await vaultItem.save();
 
-    await vaultItem.save();
-    
-    return sendResponse(200, 'Vault Item Updated Successfully');
+    return sendResponse(200, ResponseCodes.SUCCESS, 'Vault Item Updated Successfully', {
+      id: savedItem._id,
+      title: savedItem.title,
+      username: savedItem.username,
+      password: savedItem.password, // Return the encrypted password object
+      url: savedItem.url,
+      notes: savedItem.notes,
+      category: category ? categoryExists._id : null,
+      categoryName: category ? categoryExists.categoryName : null,
+      isFavourite: savedItem.isFavourite,
+      createdAt: savedItem.createdAt,
+      updatedAt: savedItem.updatedAt
+    });
   } catch (error) {
     console.error('Error updating vault item:', error);
-    return sendResponse(500, 'Internal Server Error');
+    return sendResponse(500, ResponseCodes.ERROR, 'Failed to update vault item');
   }
 }

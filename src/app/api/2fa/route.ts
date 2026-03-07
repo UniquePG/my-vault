@@ -1,9 +1,10 @@
 import { connectDB } from '@/lib/mongoDb';
+import { sendResponse } from '@/lib/response'; // <-- added this import
 import User from '@/models/UserModel';
-import { authenticator } from 'otplib';
+import { ResponseCodes } from '@/utils/Constants';
 import jwt from 'jsonwebtoken';
 import { NextRequest } from 'next/server';
-import { sendResponse } from '@/lib/response'; // <-- added this import
+import { authenticator } from 'otplib';
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,13 +12,13 @@ export async function POST(req: NextRequest) {
     const { userId, token } = await req.json();
 
     if (!userId || !token) {
-      return sendResponse(400, 'User ID and Token are required', { success: false });
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
     }
 
     const user = await User.findById(userId);
 
     if (!user || !user.is2FAEnabled || !user.twoFASecret) {
-      return sendResponse(400, 'Invalid 2FA request', { success: false });
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
     }
 
     const isValid = authenticator.verify({
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!isValid) {
-      return sendResponse(401, 'Invalid 2FA Code', { success: false });
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
     }
 
     // 2FA Passed, create JWT Token
@@ -35,18 +36,10 @@ export async function POST(req: NextRequest) {
       process.env.NEXTAUTH_SECRET as string,
       { expiresIn: '7d' }
     );
-
-    return sendResponse(200, '2FA Verified Successfully', {
-      success: true,
-      token: jwtToken,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-      },
-    });
+  console.log("jwtToken", jwtToken);
+    return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
   } catch (error) {
     console.error('2FA Error:', error);
-    return sendResponse(500, 'Internal Server Error', { success: false });
+    return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Name, Email/Username, Password, and Category are required");
   }
 }

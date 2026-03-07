@@ -1,65 +1,74 @@
-import { getUserFromToken } from "@/lib/auth";
-import { encryptPassword } from "@/lib/encryption";
+import { verifyUserToken } from "@/lib/helper";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
-import User from "@/models/UserModel";
+import Category from "@/models/CategoryModel";
 import VaultItem from "@/models/VaultItemModel";
+import { ResponseCodes } from "@/utils/Constants";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
-
-    const token = req.headers.get("authorization")?.split(" ")[1];
-    if (!token) {
-      return sendResponse(401, "Unauthorized");
-    }
-
-    const user = await getUserFromToken(token);
+    const user = await verifyUserToken(req);
+    // console.log("userrr", user);
     if (!user) {
-      return sendResponse(401, "Invalid Token");
+      return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Not authenticated");
     }
 
-    const { name, emailOrUsername, password, url, notes, category } = await req.json();
+    const { 
+      title, 
+      emailOrUsername, 
+      password, // This should be already encrypted on the client side
+      url, 
+      notes, 
+      category 
+    } = await req.json();
 
-    if (!name || !emailOrUsername || !password || !category) {
-      return sendResponse(400, "Name, Email/Username, Password, and Category are required");
+
+    const categoryExists = await Category.findOne({
+      _id: category,
+      userId: user._id
+    });
+    if (!categoryExists) {
+      return sendResponse(400, ResponseCodes.NOT_FOUND, "Category not found");
     }
 
-    const userDetails = await User.findById(user._id);
-    if (!userDetails) {
-      return sendResponse(404, "User not found");
+    // Validate the request
+    if (!title || !emailOrUsername || !password || !password.data || !password.iv) {
+      return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required fields");
     }
 
-    // Encrypt password using user's master password as key
-    const encryptedPassword = await encryptPassword(password, userDetails.password);
-
-    const newItem = new VaultItem({
+    // Create new vault item with encrypted password
+    const data = {
       userId: user._id,
-      title: name,
+      title: title,
       username: emailOrUsername,
-      password: encryptedPassword,
+      password, // Store the encrypted password object {data, iv}
       url,
       notes,
-      category,
+      category: categoryExists._id,
       isFavourite: false,
-    });
+    };
 
+    const newItem = new VaultItem(data);
     const savedItem = await newItem.save();
 
-    return sendResponse(201, "Vault Item Added Successfully", {
+    return sendResponse(201, ResponseCodes.SUCCESS, "Vault Item Added Successfully", {
       id: savedItem._id,
       title: savedItem.title,
       username: savedItem.username,
       url: savedItem.url,
       notes: savedItem.notes,
       category: savedItem.category,
-      createdAt: savedItem.createdAt,
-      updatedAt: savedItem.updatedAt,
+      categoryName: categoryExists.categoryName,
+      password: savedItem.password, // Return the encrypted password object
       isFavourite: savedItem.isFavourite,
+      createdAt: savedItem.createdAt,
+      updatedAt: savedItem.updatedAt
     });
+
   } catch (error) {
     console.error("Error adding vault item:", error);
-    return sendResponse(500, "Internal Server Error");
+    return sendResponse(500, ResponseCodes.ERROR, error instanceof Error ? error.message : "Failed to add vault item");
   }
 }

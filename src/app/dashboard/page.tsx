@@ -1,152 +1,132 @@
 // pages/dashboard.tsx
-'use client';
-import AddPasswordForm from '@/components/dashboard/AddPasswordForm';
-import Header from '@/components/dashboard/Header';
-import MobileNav from '@/components/dashboard/MobileNav';
-import SearchBar from '@/components/dashboard/SearchBar';
-import Sidebar from '@/components/dashboard/Sidebar';
-import VaultList from '@/components/dashboard/VaultItems';
-import { useCallback, useState } from 'react';
-import { VaultItemType } from '../../../types/Types';
+"use client";
 
-const vaultItems: VaultItemType[] = [
-  {
-    id: '1',
-    title: 'Gmail',
-    username: 'user@gmail.com',
-    password: 'pass123',
-    url: 'https://mail.google.com',
-    notes: 'Personal email',
-    category: 'email',
-    favorite: true,
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    title: 'GitHub',
-    username: 'developer_username',
-    password: 'devP@ssw0rd!',
-    url: 'https://github.com',
-    notes: 'Work GitHub account',
-    category: 'developer',
-    favorite: true,
-    updatedAt: '2025-04-10T09:15:00Z'
-  },
-  {
-    id: '3',
-    title: 'Netflix',
-    username: 'movie_lover',
-    password: 'netflixAndChill2025',
-    url: 'https://netflix.com',
-    notes: 'Personal subscription, renews on the 15th',
-    category: 'entertainment',
-    favorite: false,
-    updatedAt: '2025-03-25T18:20:00Z'
-  },
-  {
-    id: '4',
-    title: 'Bank of America',
-    username: 'secure_user',
-    password: 'B@nk!ngS3cure',
-    url: 'https://bankofamerica.com',
-    notes: 'Primary checking account',
-    category: 'financial',
-    favorite: true,
-    updatedAt: '2025-05-02T11:45:00Z'
-  },
-  {
-    id: '5',
-    title: 'Twitter',
-    username: 'tweet_handle',
-    password: 'Tw33tTw33t!',
-    url: 'https://twitter.com',
-    notes: 'Personal account',
-    category: 'social',
-    favorite: false,
-    updatedAt: '2025-04-28T16:10:00Z'
-  },
-  // ...add more items as needed
-];
+import AddPasswordForm from "@/components/dashboard/AddPasswordForm";
+import CreateCategoryDialog from "@/components/dashboard/CreateCategoryDialog";
+import Header from "@/components/dashboard/Header";
+import MobileNav from "@/components/dashboard/MobileNav";
+import SearchBar from "@/components/dashboard/SearchBar";
+import Sidebar from "@/components/dashboard/Sidebar";
+import UpdatePasswordDialog from "@/components/dashboard/UpdatePasswordDialog";
+import VaultItems from "@/components/dashboard/VaultItems";
+import { useVaultItems } from "@/hooks/useVaultItems";
+import { useApp } from "@/store/AppContext";
+import { useState } from "react";
+import { Toaster, toast } from "react-hot-toast";
+import { VaultItemType } from "../../../types/Types";
 
 export default function DashboardPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentView, setCurrentView] = useState<string>('all');
-  const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
-  const [searchQuery, setSearchQuery] = useState('');
   const [showAddPassword, setShowAddPassword] = useState(false);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
+  const { handleLogout, handleSettings, showSettings, setShowSettings } = useApp();
+  const { data: vaultData, error } = useVaultItems();
+    const [itemToEdit, setItemToEdit] = useState<VaultItemType | null>(null);
 
-  const onToggle = useCallback((id: string) => {
-    setShowPasswordMap(prev => ({ ...prev, [id]: !prev[id] }));
-  }, []);
 
-  const onCopy = useCallback((text: string) => {
-    navigator.clipboard.writeText(text);
-  }, []);
-
-  const handleLogout = useCallback(() => {
-    // your logout logic here
-  }, []);
-
-  const handleSettings = useCallback(() => {
-    // your settings logic here
-  }, []);
-
-  const filtered = vaultItems.filter(item => {
-    const matchView =
-      currentView === 'all'
-        ? true
-        : currentView === 'favorites'
-        ? item.favorite
-        : item.category === currentView;
-    const matchSearch =
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.username.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchView && matchSearch;
-  });
+  const handleCopyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied to clipboard!");
+    } catch (err) {
+      console.error("Failed to copy text:", err);
+      toast.error("Failed to copy text");
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      <Header
-        profileName="John Doe"
-        profileImage={undefined}
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
-        onAddNewPassword={() => setShowAddPassword(true)}
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900">
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 5000,
+          style: {
+            background: "#1F2937",
+            color: "#fff",
+          },
+          success: {
+            iconTheme: {
+              primary: "#10B981",
+              secondary: "#fff",
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: "#EF4444",
+              secondary: "#fff",
+            },
+          },
+        }}
       />
-      <MobileNav 
-        open={sidebarOpen} 
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
-        currentPath="dashboard"
-      />
-      
-      <div className="flex h-[calc(100vh-4rem)] pt-16">
-        <Sidebar
-          open={sidebarOpen}
-          currentView={currentView}
-          onSetView={setCurrentView}
-          profileName="John Doe"
-          onLogout={handleLogout}
-          onSettings={handleSettings}
+      <Header onAddNewPassword={() => setShowAddPassword(true)} />
+      <MobileNav currentPath="dashboard" />
+      <div className="flex h-[100vh] pt-16">
+        <Sidebar 
+          onLogout={handleLogout} 
+          onSettings={handleSettings} 
+          onCreateCategory={() => setShowCreateCategory(true)}
         />
-        
-        <main className="flex-1 p-4 overflow-y-auto">
-          <div className="max-w-7xl mx-auto">
-            <SearchBar query={searchQuery} onChange={setSearchQuery} />
-            <div className="mt-4">
-              <VaultList
-                items={filtered}
-                showPasswordMap={showPasswordMap}
-                onToggle={onToggle}
-                onCopy={onCopy}
-              />
+
+        <main className="flex-1 p-4 md:p-6 overflow-y-auto">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="bg-black-20 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
+              <SearchBar />
+            </div>
+
+            <div className="bg-black/20 backdrop-blur-sm rounded-lg shadow-lg p-4 md:p-6">
+              <div className="mb-6">
+                <h2 className="text-2xl font-semibold text-white">
+                  Your Vault
+                </h2>
+                <p className="text-gray-400 mt-1">
+                  Securely manage your passwords and sensitive information
+                </p>
+              </div>
+
+              {error ? (
+                <div className="text-center text-red-400 py-8 bg-red-400/10 rounded-lg">
+                  <p className="text-lg font-medium">
+                    Failed to load vault items
+                  </p>
+                  <p className="text-sm mt-2">Please try refreshing the page</p>
+                </div>
+              ) : (
+                <VaultItems
+                  items={vaultData?.items || []}
+                  onCopy={handleCopyText}
+                  setItemToEdit={setItemToEdit}
+                />
+              )}
             </div>
           </div>
         </main>
-      </div>
-
-      {/* Add Password Modal */}
+      </div>{" "}
+            {/* Mobile Add Password FAB */}
+      <button 
+        onClick={() => setShowAddPassword(true)}
+        className="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 rounded-full flex items-center justify-center shadow-lg transition-colors"
+      >
+        <span className="text-white text-2xl">+</span>
+      </button>
       {showAddPassword && (
         <AddPasswordForm onClose={() => setShowAddPassword(false)} />
       )}
+
+      {itemToEdit && (
+        <AddPasswordForm
+          itemToEdit={itemToEdit}
+          onClose={() => setItemToEdit(null)}
+        />
+      )}
+
+      <UpdatePasswordDialog
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+      />
+
+      <CreateCategoryDialog
+        isOpen={showCreateCategory}
+        onClose={() => setShowCreateCategory(false)}
+      />
     </div>
   );
 }

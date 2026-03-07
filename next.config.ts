@@ -1,22 +1,32 @@
-import type { NextConfig } from "next";
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import withPWA from 'next-pwa';
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  plugins: [import('tailwind-scrollbar-hide')],
-
-  /* config options here */
-  // webpack: (config, { isServer }) => {
-  //   if (!isServer) {
-  //     // Prevent errors when client-side bundles try to import node.js core modules
-  //     config.resolve.fallback = {
-  //       fs: false,
-  //       path: false,
-  //       os: false,
-  //       crypto: false,
-  //       util: false,
-  //     };
-  //   }
-  //   return config;
-  // },
+  turbopack: {}, 
+  serverExternalPackages: ['libsodium-wrappers-sumo'],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb'
+    },
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https' as const,
+        hostname: 'res.cloudinary.com',
+        pathname: '/**',
+      },
+    ],
+  },
 };
 
-export default nextConfig;
+// Don't type this explicitly to avoid conflict with next-pwa's internal Next types
+const withPWAConfig = withPWA({
+  dest: 'public',
+  register: true,
+  skipWaiting: true,
+  disable: process.env.NODE_ENV === 'development',
+}) as (config: NextConfig) => NextConfig;
+
+export default withPWAConfig(nextConfig);

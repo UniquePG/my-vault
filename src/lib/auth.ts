@@ -65,12 +65,6 @@ export const getUserFromToken = async (token: string) => {
   }
 };
 
-export const getToken = async ()=> {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
-  }
-  return null;
-}
 
 export const saveToken = async (token: string) => {
   if (typeof window !== 'undefined') {

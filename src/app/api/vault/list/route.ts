@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { connectDB } from '@/lib/mongoDb';
 import VaultItem from '@/models/VaultItemModel';
-import { getUserFromToken } from '@/lib/auth';
 import { sendResponse } from '@/lib/response';
 import { NextRequest } from 'next/server';
+import { ResponseCodes } from '@/utils/Constants';
+import { verifyUserToken } from '@/lib/helper';
 
 // Define type for dynamic key objects
 type AnyObject = {
@@ -13,16 +14,7 @@ type AnyObject = {
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
-
-    const token = req.headers.get('authorization')?.split(' ')[1];
-    if (!token) {
-      return sendResponse(401, 'Unauthorized');
-    }
-
-    const user = await getUserFromToken(token);
-    if (!user) {
-      return sendResponse(401, 'Invalid Token');
-    }
+    const user = await verifyUserToken(req);
 
     const body = await req.json();
 
@@ -38,35 +30,46 @@ export async function POST(req: NextRequest) {
       userId: user._id,
     };
 
-    // Apply search if search keyword provided
     if (search) {
       query['title'] = { $regex: search, $options: 'i' }; // case-insensitive search on name
     }
 
-    // Create sorting object
     const sortOptions: AnyObject = {};
     sortOptions[sort_field] = sort_type === 'asc' ? 1 : -1;
 
     const skip = (page - 1) * limit;
 
+    // here also get the category name from the category table
     const vaultItems = await VaultItem.find(query)
-      .select('-password')
+      .populate('category')
+      // .select('-password')
       .sort(sortOptions)
       .skip(skip)
       .limit(limit);
 
     const totalCount = await VaultItem.countDocuments(query);
-
-    return sendResponse(200, 'Vault Items Fetched Successfully', {
-      items: vaultItems,
+    const items = vaultItems.map((item) => ({
+      _id: item._id,
+      title: item.title,
+      username: item.username,
+      password: item.password,
+      url: item.url,
+      notes: item.notes,
+      category: item.category._id,
+      isFavourite: item.isFavourite,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      categoryName: item.category.categoryName,
+    }));
+    return sendResponse(200, ResponseCodes.SUCCESS, 'Vault Items Fetched Successfully', {
+      items: items,
       totalCount,
       page,
       limit,
       totalPages: Math.ceil(totalCount / limit),
     });
-
   } catch (error) {
     console.error('Error fetching vault items:', error);
-    return sendResponse(500, 'Internal Server Error');
+    return sendResponse(500, ResponseCodes.ERROR, 'Internal Server Error');
   }
 }
