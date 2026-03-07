@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const user = await verifyUserToken(req);
-    console.log("userr", user);
+    // console.log("userr", user);
     if (!user) {
       return sendResponse(401, ResponseCodes.UNAUTHORIZED, "Not authenticated");
     }

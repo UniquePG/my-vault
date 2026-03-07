@@ -29,6 +29,7 @@
     "framer-motion": "^12.15.0",
     "jsonwebtoken": "^9.0.2",
     "libsodium-wrappers": "^0.7.15",
+    "libsodium-wrappers-sumo": "^0.8.2",
     "lucide-react": "^0.503.0",
     "mongoose": "^8.14.0",
     "multer": "^2.0.0",
