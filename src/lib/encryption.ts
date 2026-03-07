@@ -1,4 +1,4 @@
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 
 // Initialize sodium
 let isInitialized = false;
@@ -13,8 +13,11 @@ const initSodium = async () => {
  * Derive a strong symmetric encryption key from the master secret
  */
 const getSymmetricKey = (masterPasswordHash: string) => {
-  // derive a 32-byte key from the master key
-  return sodium.crypto_generichash(32, sodium.from_string(masterPasswordHash));
+  return sodium.crypto_generichash(
+    sodium.crypto_secretbox_KEYBYTES,
+    sodium.from_string(masterPasswordHash),
+    null,
+  );
 };
 
 /**

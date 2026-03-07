@@ -11,7 +11,7 @@ export async function toggleFavourite(id: string, isFavourite: boolean) {
     });
 
     // Revalidate the vault items cache
-    revalidateTag('vaultItems');
+    revalidateTag('vaultItems', 'max');
 
     return response.data;
   } catch (error) {

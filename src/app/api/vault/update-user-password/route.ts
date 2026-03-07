@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       reEncryptedItems 
     } = await req.json();
 
-    console.log("bodydataa ",oldPassword, newPassword, newEncryptionSalt, reEncryptedItems);
+    // console.log("bodydataa ",oldPassword, newPassword, newEncryptionSalt, reEncryptedItems);
 
     if (!oldPassword || !newPassword || !newEncryptionSalt || !reEncryptedItems) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required data");

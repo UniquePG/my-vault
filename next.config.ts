@@ -4,6 +4,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   turbopack: {}, 
+  serverExternalPackages: ['libsodium-wrappers-sumo'],
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb'
@@ -14,6 +15,7 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https' as const,
         hostname: 'res.cloudinary.com',
+        pathname: '/**',
       },
     ],
   },
