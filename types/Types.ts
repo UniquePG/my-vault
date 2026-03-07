@@ -35,6 +35,7 @@ export interface VaultItemType {
   url?: string;
   notes?: string;
   category?: string;
+  categoryName?: string;
   isFavourite: boolean;
   createdAt: string;
   updatedAt: string;

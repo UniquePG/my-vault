@@ -1,6 +1,7 @@
 import { verifyUserToken } from "@/lib/helper";
 import { connectDB } from "@/lib/mongoDb";
 import { sendResponse } from "@/lib/response";
+import Category from "@/models/CategoryModel";
 import VaultItem from "@/models/VaultItemModel";
 import { ResponseCodes } from "@/utils/Constants";
 import { NextRequest } from "next/server";
@@ -24,6 +25,14 @@ export async function POST(req: NextRequest) {
     } = await req.json();
 
 
+    const categoryExists = await Category.findOne({
+      _id: category,
+      userId: user._id
+    });
+    if (!categoryExists) {
+      return sendResponse(400, ResponseCodes.NOT_FOUND, "Category not found");
+    }
+
     // Validate the request
     if (!title || !emailOrUsername || !password || !password.data || !password.iv) {
       return sendResponse(400, ResponseCodes.VALIDATION_ERROR, "Missing required fields");
@@ -37,7 +46,7 @@ export async function POST(req: NextRequest) {
       password, // Store the encrypted password object {data, iv}
       url,
       notes,
-      category,
+      category: categoryExists._id,
       isFavourite: false,
     };
 
@@ -51,6 +60,7 @@ export async function POST(req: NextRequest) {
       url: savedItem.url,
       notes: savedItem.notes,
       category: savedItem.category,
+      categoryName: categoryExists.categoryName,
       password: savedItem.password, // Return the encrypted password object
       isFavourite: savedItem.isFavourite,
       createdAt: savedItem.createdAt,
@@ -59,6 +69,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error) {
     console.error("Error adding vault item:", error);
-    return sendResponse(500, ResponseCodes.ERROR, "Failed to add vault item");
+    return sendResponse(500, ResponseCodes.ERROR, error instanceof Error ? error.message : "Failed to add vault item");
   }
 }

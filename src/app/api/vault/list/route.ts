@@ -39,16 +39,30 @@ export async function POST(req: NextRequest) {
 
     const skip = (page - 1) * limit;
 
+    // here also get the category name from the category table
     const vaultItems = await VaultItem.find(query)
+      .populate('category')
       // .select('-password')
       .sort(sortOptions)
       .skip(skip)
       .limit(limit);
 
     const totalCount = await VaultItem.countDocuments(query);
-
+    const items = vaultItems.map((item) => ({
+      _id: item._id,
+      title: item.title,
+      username: item.username,
+      password: item.password,
+      url: item.url,
+      notes: item.notes,
+      category: item.category._id,
+      isFavourite: item.isFavourite,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      categoryName: item.category.categoryName,
+    }));
     return sendResponse(200, ResponseCodes.SUCCESS, 'Vault Items Fetched Successfully', {
-      items: vaultItems,
+      items: items,
       totalCount,
       page,
       limit,

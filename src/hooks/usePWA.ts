@@ -24,7 +24,7 @@ export function usePWA() {
     mediaQuery.addEventListener('change', (e) => {
       setIsInstalled(e.matches);
     });
-
+ 
     return () => {
       window.removeEventListener('beforeinstallprompt', handler);
     };

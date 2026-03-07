@@ -1,8 +1,9 @@
 'use client';
 
+import axiosClient from '@/lib/axios';
 import { getDataFromLocalStorage, removeDataFromLocalStorage, setDataToLocalStorage } from '@/utils/localStorageServices';
 import { useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 interface User {
     id: string;
@@ -34,6 +35,15 @@ export interface OtpData {
   password?: string;
 }
 
+export interface Category {
+  id: string;
+  categoryName: string;
+  icon?: string;
+  status: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface AppContextType {
   user: User | null;
   setUser: (user: User | null) => void;
@@ -50,6 +60,9 @@ interface AppContextType {
   handleLogout: () => void;
   handleSettings: () => void;
   setShowSettings: (show: boolean) => void;
+  categories: Category[];
+  setCategories: (categories: Category[]) => void;
+  fetchCategories: () => Promise<void>;
 }
 
 const defaultContext: AppContextType = {
@@ -68,6 +81,9 @@ const defaultContext: AppContextType = {
   handleLogout: () => {},
   handleSettings: () => {},
   setShowSettings: () => {},
+  categories: [],
+  setCategories: () => {},
+  fetchCategories: async () => {},
 };
 
 export const AppContext = createContext<AppContextType>(defaultContext);
@@ -82,6 +98,7 @@ export function AppProvider({ children }: AppProviderProps) {
   const [currentView, setCurrentView] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
   const router = useRouter();
     const handleLogout = () => {
       // Clear all user data
@@ -89,6 +106,7 @@ export function AppProvider({ children }: AppProviderProps) {
       removeDataFromLocalStorage("user");
       setUser(null);
       setIsAuthenticated(false);
+      setCategories([]);
       router.push("/login");
     };
   
@@ -97,6 +115,20 @@ export function AppProvider({ children }: AppProviderProps) {
     const handleSettings = () => {
       setShowSettings(true);
     };
+
+    const fetchCategories = useCallback(async () => {
+      try {
+        const token = getDataFromLocalStorage<string>('token');
+        if (!token) return;
+
+        const response = await axiosClient.get('/category/list');
+        if (response.data.code === 1 && response.data.data?.categories) {
+          setCategories(response.data.data.categories);
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+      }
+    }, []);
 
   useEffect(() => {
   async function initializePersistedData() {
@@ -109,15 +141,19 @@ export function AppProvider({ children }: AppProviderProps) {
           const userData = typeof storedUser === 'string' ? JSON.parse(storedUser) : storedUser;
           setUser(userData);
           setIsAuthenticated(true);
+          // Fetch categories when user is authenticated
+          await fetchCategories();
         } else {
           setUser(null);
           setIsAuthenticated(false);
+          setCategories([]);
         }        
 
       } catch (error) {
         console.error('Error loading persisted data:', error);
         setUser(null);
         setIsAuthenticated(false);
+        setCategories([]);
       }
     }
 
@@ -125,7 +161,7 @@ export function AppProvider({ children }: AppProviderProps) {
 
 
 
-  }, []);
+  }, [fetchCategories]);
   const updateUser = (userData: Partial<User>) => {
     if (user) {      const updatedUser = { ...user, ...userData };
       setUser(updatedUser);
@@ -151,7 +187,10 @@ export function AppProvider({ children }: AppProviderProps) {
         handleLogout,
         handleSettings,
         showSettings,
-        setShowSettings
+        setShowSettings,
+        categories,
+        setCategories,
+        fetchCategories
       }}
     >
       {children}

@@ -11,7 +11,7 @@ export interface IVaultItem extends Document {
   url?: string;
   notes?: string;
   description?: string;
-  category: string;
+  category: mongoose.Types.ObjectId;
   isFavourite?: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -27,7 +27,7 @@ const VaultItemSchema = new Schema<IVaultItem>({
   },
   url: { type: String },
   notes: { type: String },
-  category: { type: String, enum: ['email', 'financial', 'social', 'developer', 'entertainment', 'none'], default: 'none' },
+  category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
   isFavourite: { type: Boolean, default: false },
   description: { type: String },
   createdAt: { type: Date, default: Date.now },

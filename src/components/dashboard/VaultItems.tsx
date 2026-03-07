@@ -71,7 +71,8 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
         return (
           item.title.toLowerCase().includes(search) ||
           item.username.toLowerCase().includes(search) ||
-          (item.notes && item.notes.toLowerCase().includes(search))
+          (item.notes && item.notes.toLowerCase().includes(search)) ||
+          (item.categoryName  && item.categoryName.toLowerCase().includes(search))
         );
       }
 
@@ -248,7 +249,7 @@ const VaultItems: React.FC<VaultItemsProps> = ({ items, onCopy, setItemToEdit })
                       </button>
                     </div>
                     <p className="text-sm text-gray-400 truncate mt-0.5">
-                      {item.category}
+                      {item.categoryName}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">

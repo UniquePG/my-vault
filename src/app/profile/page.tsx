@@ -3,7 +3,10 @@
 
 import { useToast } from "@/hooks/useToast";
 import { useApp } from "@/store/AppContext";
-import { useUpdateProfileMutation, useUserStatsMutation } from "@/utils/mutations";
+import {
+  useUpdateProfileMutation,
+  useUserStatsMutation,
+} from "@/utils/mutations";
 import { useFormik } from "formik";
 import {
   ArrowLeft,
@@ -17,7 +20,7 @@ import {
   Phone,
   Save,
   User,
-  X
+  X,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -28,6 +31,7 @@ import Sidebar from "@/components/dashboard/Sidebar";
 import UpdateProfileLoader from "@/components/loaders/UpdateProfileLoader";
 import { useRouter } from "next/navigation";
 import UpdatePasswordDialog from "@/components/dashboard/UpdatePasswordDialog";
+import CreateCategoryDialog from "@/components/dashboard/CreateCategoryDialog";
 
 interface ProfileFormData {
   firstName: string;
@@ -83,17 +87,25 @@ const validationSchema = Yup.object({
 // };
 
 export default function ProfilePage() {
-  const { user, updateUser, handleLogout, handleSettings, setShowSettings, showSettings } = useApp();
+  const {
+    user,
+    updateUser,
+    handleLogout,
+    handleSettings,
+    setShowSettings,
+    showSettings,
+  } = useApp();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [previewImage, setPreviewImage] = useState<string>("");
-  const [showNewLinkForm, setShowNewLinkForm] = useState(false);  
+  const [showNewLinkForm, setShowNewLinkForm] = useState(false);
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [tempSocialLinks, setTempSocialLinks] = useState<SocialLink[]>([]);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
   const [stats, setStats] = useState({
     totalVaultItems: 0,
     securityScore: 0,
-    accountAge: { value: 0, unit: "" }
+    accountAge: { value: 0, unit: "" },
   });
   const [newLink, setNewLink] = useState({
     platform: "",
@@ -233,13 +245,12 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-
   useEffect(() => {
     const fetchStats = async () => {
       try {
         const statsData = await userStatsMutation.mutateAsync();
         // console.log("statsData", statsData);
-        
+
         setStats(statsData);
       } catch (error) {
         console.error("Error fetching stats:", error);
@@ -339,7 +350,11 @@ export default function ProfilePage() {
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white">
         <Header isAddPassShow={false} />
         <div className="flex h-[100vh] pt-16">
-          <Sidebar onLogout={handleLogout} onSettings={handleSettings} />
+          <Sidebar
+            onLogout={handleLogout}
+            onSettings={handleSettings}
+            onCreateCategory={() => setShowCreateCategory(true)}
+          />
           <main className="flex-1  overflow-y-auto">
             <div className="flex-1 overflow-y-auto">
               <div className="mx-auto max-w-6xl px-4 py-4">
@@ -485,51 +500,50 @@ export default function ProfilePage() {
 
                     {/* Quick Stats */}
                     {/* userStatsMutation?.isPending */}
-<div className="flex justify-center md:justify-start space-x-6 text-sm">
-  {/* Passwords */}
-  <div className="text-center">
-    <div className="h-7 w-10 mx-auto mb-1">
-      {userStatsMutation?.isPending ? (
-        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
-      ) : (
-        <div className="text-2xl font-bold text-purple-400">
-          {stats.totalVaultItems}
-        </div>
-      )}
-    </div>
-    <div className="text-gray-400">Passwords</div>
-  </div>
+                    <div className="flex justify-center md:justify-start space-x-6 text-sm">
+                      {/* Passwords */}
+                      <div className="text-center">
+                        <div className="h-7 w-10 mx-auto mb-1">
+                          {userStatsMutation?.isPending ? (
+                            <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+                          ) : (
+                            <div className="text-2xl font-bold text-purple-400">
+                              {stats.totalVaultItems}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-gray-400">Passwords</div>
+                      </div>
 
-  {/* Security Score */}
-  <div className="text-center">
-    <div className="h-7 w-12 mx-auto mb-1">
-      {userStatsMutation?.isPending ? (
-        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
-      ) : (
-        <div className="text-2xl font-bold text-green-400">
-          {stats.securityScore}%
-        </div>
-      )}
-    </div>
-    <div className="text-gray-400">Security Score</div>
-  </div>
+                      {/* Security Score */}
+                      <div className="text-center">
+                        <div className="h-7 w-12 mx-auto mb-1">
+                          {userStatsMutation?.isPending ? (
+                            <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+                          ) : (
+                            <div className="text-2xl font-bold text-green-400">
+                              {stats.securityScore}%
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-gray-400">Security Score</div>
+                      </div>
 
-  {/* MyVault User */}
-  <div className="text-center">
-    <div className="h-7 w-14 mx-auto mb-1">
-      {userStatsMutation?.isPending ? (
-        <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
-      ) : (
-        <div className="text-2xl font-bold text-blue-400">
-          {stats.accountAge.value}
-          {stats.accountAge.unit}
-        </div>
-      )}
-    </div>
-    <div className="text-gray-400">MyVault User</div>
-  </div>
-</div>
-
+                      {/* MyVault User */}
+                      <div className="text-center">
+                        <div className="h-7 w-14 mx-auto mb-1">
+                          {userStatsMutation?.isPending ? (
+                            <div className="h-full w-full bg-gray-600 rounded animate-pulse" />
+                          ) : (
+                            <div className="text-2xl font-bold text-blue-400">
+                              {stats.accountAge.value}
+                              {stats.accountAge.unit}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-gray-400">MyVault User</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -809,7 +823,10 @@ export default function ProfilePage() {
                       </label>
                       <div className="flex items-center justify-between bg-black/20 p-4 rounded-lg">
                         <p className="text-sm text-gray-400">********</p>
-                        <button className="text-purple-400 hover:underline" onClick={handleSettings}>
+                        <button
+                          className="text-purple-400 hover:underline"
+                          onClick={handleSettings}
+                        >
                           Change Password
                         </button>
                       </div>
@@ -838,11 +855,15 @@ export default function ProfilePage() {
         </div>
       </div>
       {updateProfileMutation.isPending && <UpdateProfileLoader />}
-            <UpdatePasswordDialog
-              isOpen={showSettings}
-              onClose={() => setShowSettings(false)}
-            />
+      <UpdatePasswordDialog
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+      />
 
+      <CreateCategoryDialog
+        isOpen={showCreateCategory}
+        onClose={() => setShowCreateCategory(false)}
+      />
     </>
   );
 }

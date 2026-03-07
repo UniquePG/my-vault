@@ -3,6 +3,7 @@ import withPWA from 'next-pwa';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  turbopack: {}, 
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb'

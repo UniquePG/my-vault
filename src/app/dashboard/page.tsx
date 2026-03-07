@@ -2,6 +2,7 @@
 "use client";
 
 import AddPasswordForm from "@/components/dashboard/AddPasswordForm";
+import CreateCategoryDialog from "@/components/dashboard/CreateCategoryDialog";
 import Header from "@/components/dashboard/Header";
 import MobileNav from "@/components/dashboard/MobileNav";
 import SearchBar from "@/components/dashboard/SearchBar";
@@ -16,6 +17,7 @@ import { VaultItemType } from "../../../types/Types";
 
 export default function DashboardPage() {
   const [showAddPassword, setShowAddPassword] = useState(false);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
   const { handleLogout, handleSettings, showSettings, setShowSettings } = useApp();
   const { data: vaultData, error } = useVaultItems();
     const [itemToEdit, setItemToEdit] = useState<VaultItemType | null>(null);
@@ -58,7 +60,11 @@ export default function DashboardPage() {
       <Header onAddNewPassword={() => setShowAddPassword(true)} />
       <MobileNav currentPath="dashboard" />
       <div className="flex h-[100vh] pt-16">
-        <Sidebar onLogout={handleLogout} onSettings={handleSettings} />
+        <Sidebar 
+          onLogout={handleLogout} 
+          onSettings={handleSettings} 
+          onCreateCategory={() => setShowCreateCategory(true)}
+        />
 
         <main className="flex-1 p-4 md:p-6 overflow-y-auto">
           <div className="max-w-7xl mx-auto space-y-6">
@@ -115,6 +121,11 @@ export default function DashboardPage() {
       <UpdatePasswordDialog
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
+      />
+
+      <CreateCategoryDialog
+        isOpen={showCreateCategory}
+        onClose={() => setShowCreateCategory(false)}
       />
     </div>
   );
